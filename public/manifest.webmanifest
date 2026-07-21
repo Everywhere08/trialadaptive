@@ -1,0 +1,18 @@
+{
+  "name": "Lumina — Adaptive Learning Assessment",
+  "short_name": "Lumina",
+  "description": "Measures how students learn: context, instructions, and focus.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
