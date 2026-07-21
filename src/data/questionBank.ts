@@ -1,493 +1,309 @@
 import { Question } from "@/lib/types";
 
 /**
- * Seed question bank. In production this is editable via the Teacher dashboard
- * and persisted to localStorage (see lib/store.ts). Each file/category could
- * live under /data/context/... — kept inline here for zero-config local dev.
+ * ─────────────────────────────────────────────────────────────────────────
+ *  ASSESSMENT TEMPLATE
+ * ─────────────────────────────────────────────────────────────────────────
+ *  Fill in the two placeholders below, then edit the question text/answers.
+ *  You can also do ALL of this visually at /teacher/questions (no code needed).
+ *
+ *  Structure:
+ *    Module 1 · Context      → 1 video + 3 questions, then 1 reading + 2 questions
+ *    Module 2 · Instructions → a simple logic game (kids: blocks · teens: rules)
+ *    Module 3 · Focus        → "Debug Detective": memory · attention · reasoning
+ * ─────────────────────────────────────────────────────────────────────────
  */
+
+/** 👉 Paste your YouTube embed ID here (the part after "v=" in the URL).
+ *     e.g. for https://youtube.com/watch?v=aircAruvnKk  →  "aircAruvnKk"
+ *     Leave "" to show a "video coming soon" placeholder.               */
+const VIDEO_ID = "";
+
+/** 👉 Paste your coding-concept explanation here. Blank lines start new
+ *     paragraphs. Leave "" to show a "reading coming soon" placeholder.  */
+const READING_PASSAGE = "";
+
 export const SEED_QUESTIONS: Question[] = [
-  // ─────────────────────────── MODULE 1 · CONTEXT ───────────────────────────
+  // ═══════════════════════ MODULE 1 · CONTEXT ═══════════════════════
+  // ── Part A: Video comprehension (3 questions on the same clip) ──────
   {
-    id: "ctx_read_1",
-    module: "context",
-    kind: "shortAnswer",
-    difficulty: "medium",
-    category: "Reading · Cybersecurity",
-    tags: ["reading", "inference", "security"],
-    points: 10,
-    timeLimit: 120,
-    prompt:
-      "Based on the passage, in your own words: what is phishing and why is it dangerous?",
-    media: {
-      type: "reading",
-      src: "Phishing is a fraudulent attempt to obtain sensitive information such as usernames, passwords, and credit card details by disguising as a trustworthy entity in an electronic communication. Attackers often send fake emails that look like they come from a real bank or company, tricking people into entering their credentials on a lookalike website.",
-      caption: "Read the passage, then answer from memory.",
-    },
-    idealAnswer:
-      "A fraudulent attempt to steal sensitive information by pretending to be a trustworthy source.",
-    keywords: ["fraud", "steal", "password", "credential"],
-    altKeywords: ["fake", "email", "trick", "sensitive", "information", "bank"],
-    explanation:
-      "Phishing = deception to steal credentials/sensitive data by impersonating a trusted entity.",
-    hints: ["Think about what the attacker pretends to be.", "What do they try to steal?"],
-    dimensions: ["context", "reading", "critical"],
-  },
-  {
-    id: "ctx_read_2",
+    id: "ctx_video_q1",
     module: "context",
     kind: "multipleChoice",
     difficulty: "easy",
-    category: "Reading · Fact",
-    tags: ["reading", "fact"],
+    category: "Video · Main idea",
+    tags: ["video", "fact"],
     points: 10,
-    prompt: "According to the passage, what do attackers usually send?",
+    prompt: "What is the main concept explained in the video?", // ✏️ edit me
     media: {
-      type: "reading",
-      src: "Phishing attackers often send fake emails that look like they come from a real bank or company, tricking people into entering their credentials on a lookalike website.",
+      type: "youtube",
+      src: VIDEO_ID,
+      caption: "Watch the clip, then answer the questions.",
     },
-    choices: ["Fake emails", "Physical letters", "Phone chargers", "Software updates"],
+    choices: [
+      "Option A (the correct one)", // ✏️ mark the correct choice via `correct`
+      "Option B",
+      "Option C",
+      "Option D",
+    ],
     correct: 0,
-    explanation: "The passage states attackers often send fake emails.",
-    dimensions: ["context", "reading"],
+    explanation: "Explain why this is the main idea.", // ✏️ edit me
+    dimensions: ["context", "critical"],
   },
   {
-    id: "ctx_read_3",
+    id: "ctx_video_q2",
     module: "context",
     kind: "trueFalse",
     difficulty: "easy",
-    category: "Reading · Evaluation",
-    tags: ["reading", "evaluation"],
+    category: "Video · Detail",
+    tags: ["video", "evaluation"],
     points: 10,
-    prompt: "True or False: A trustworthy website will always ask for your password by email.",
+    prompt:
+      "True or False: [write a specific claim made in the video].", // ✏️ edit me
+    media: { type: "youtube", src: VIDEO_ID },
     choices: ["True", "False"],
-    correct: 1,
-    explanation:
-      "Legitimate services never ask you to submit your password through an email link.",
+    correct: 0, // ✏️ 0 = True, 1 = False
+    explanation: "Explain the correct answer.", // ✏️ edit me
     dimensions: ["context", "critical"],
   },
   {
-    id: "ctx_video_1",
-    module: "context",
-    kind: "multipleChoice",
-    difficulty: "medium",
-    category: "Video · Comprehension",
-    tags: ["video", "comprehension"],
-    points: 10,
-    prompt: "After watching the clip, what is the main idea being explained?",
-    media: {
-      type: "youtube",
-      src: "aircAruvnKk",
-      caption: "Watch the short clip, then answer.",
-    },
-    choices: [
-      "How machines learn from examples",
-      "How to cook pasta",
-      "The history of Rome",
-      "How to change a tyre",
-    ],
-    correct: 0,
-    explanation: "The clip introduces how neural networks learn from examples.",
-    dimensions: ["context", "critical"],
-  },
-  {
-    id: "ctx_video_2",
+    id: "ctx_video_q3",
     module: "context",
     kind: "shortAnswer",
-    difficulty: "hard",
-    category: "Video · Inference",
+    difficulty: "medium",
+    category: "Video · Summary",
     tags: ["video", "inference"],
     points: 15,
     timeLimit: 120,
-    prompt: "In one sentence, summarise what you understood from the video.",
-    media: { type: "youtube", src: "aircAruvnKk" },
-    idealAnswer: "Neural networks learn patterns from data to make predictions.",
-    keywords: ["learn", "pattern", "data"],
-    altKeywords: ["neural", "network", "predict", "example", "train"],
-    explanation: "Any answer capturing 'learning patterns from data' scores highly.",
-    dimensions: ["context", "critical", "reading"],
-  },
-  {
-    id: "ctx_img_1",
-    module: "context",
-    kind: "shortAnswer",
-    difficulty: "medium",
-    category: "Image · Interpretation",
-    tags: ["image", "interpretation"],
-    points: 10,
-    prompt: "Describe what is happening in this image and what it might represent.",
-    media: {
-      type: "image",
-      src: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=60",
-      caption: "Interpret the scene.",
-    },
-    idealAnswer: "Electronic circuit / technology components representing computing hardware.",
-    keywords: ["circuit", "technology", "electronic"],
-    altKeywords: ["chip", "board", "computer", "hardware", "wires"],
-    explanation: "Look for recognition of electronics/computing hardware.",
-    dimensions: ["context", "visual"],
-  },
-  {
-    id: "ctx_order_1",
-    module: "context",
-    kind: "ordering",
-    difficulty: "medium",
-    category: "Sequencing · Process",
-    tags: ["ordering", "process"],
-    points: 10,
-    prompt: "Arrange the steps of safely handling a suspicious email in the correct order.",
-    sequence: [
-      "Do not click any links",
-      "Check the sender's real address",
-      "Report the email to IT/security",
-      "Delete the email",
-    ],
-    explanation: "Verify before acting; report before deleting so it can be tracked.",
-    dimensions: ["context", "instructions", "critical"],
-  },
-  {
-    id: "ctx_match_1",
-    module: "context",
-    kind: "matching",
-    difficulty: "hard",
-    category: "Matching · Vocabulary",
-    tags: ["matching", "vocabulary"],
-    points: 15,
-    prompt: "Match each security term to its meaning.",
-    pairs: [
-      { left: "Phishing", right: "Fake message to steal data" },
-      { left: "Malware", right: "Harmful software" },
-      { left: "Firewall", right: "Blocks unwanted traffic" },
-      { left: "Password", right: "Secret used to log in" },
-    ],
-    explanation: "Each term pairs with its definition.",
-    dimensions: ["context", "reading", "memory"],
-  },
-  {
-    id: "ctx_exp_1",
-    module: "context",
-    kind: "multipleChoice",
-    difficulty: "expert",
-    category: "Reading · Reasoning",
-    tags: ["reading", "reasoning"],
-    points: 20,
-    prompt:
-      "A message says 'Your account is locked, click here within 10 minutes or lose access.' What technique is this MOST likely using?",
-    choices: [
-      "Creating urgency to bypass careful thinking",
-      "Offering a genuine discount",
-      "Explaining a software update",
-      "Requesting feedback politely",
-    ],
-    correct: 0,
-    explanation:
-      "Artificial urgency pressures the target into acting before evaluating — a classic social-engineering tactic.",
-    dimensions: ["context", "critical", "attention"],
+    prompt: "In your own words, summarise the key idea from the video.", // ✏️ edit me
+    media: { type: "youtube", src: VIDEO_ID },
+    idealAnswer: "A one-sentence model answer for reference.", // ✏️ edit me
+    // ✏️ Scoring: student earns 100% for all keywords, 80% most, 60% some, 40% few.
+    keywords: ["keyword1", "keyword2", "keyword3"],
+    altKeywords: ["synonym1", "synonym2"],
+    explanation: "What a strong answer should mention.", // ✏️ edit me
+    hints: ["A gentle nudge toward the key idea."],
+    dimensions: ["context", "reading", "critical"],
   },
 
-  // ──────────────────────── MODULE 2 · INSTRUCTIONS ─────────────────────────
+  // ── Part B: Reading comprehension (concept explanation) ─────────────
   {
-    id: "ins_out_1",
-    module: "instructions",
-    kind: "chooseOutput",
-    difficulty: "easy",
-    category: "JavaScript · Output",
-    tags: ["javascript", "output"],
-    points: 10,
-    prompt: "What does this print?\n\nlet x = 2;\nx = x + 3;\nconsole.log(x);",
-    choices: ["5", "23", "2", "Error"],
-    correct: 0,
-    explanation: "2 + 3 = 5.",
-    dimensions: ["instructions", "problemSolving"],
-  },
-  {
-    id: "ins_out_2",
-    module: "instructions",
-    kind: "chooseOutput",
+    id: "ctx_read_q1",
+    module: "context",
+    kind: "multipleChoice",
     difficulty: "medium",
-    category: "Python · Output",
-    tags: ["python", "loops"],
+    category: "Reading · Fact",
+    tags: ["reading", "fact"],
     points: 10,
-    prompt: "What is printed?\n\ntotal = 0\nfor i in range(3):\n    total += i\nprint(total)",
-    choices: ["3", "6", "0", "1"],
-    correct: 0,
-    explanation: "range(3) = 0,1,2 → 0+1+2 = 3.",
-    dimensions: ["instructions", "problemSolving", "critical"],
-  },
-  {
-    id: "ins_fix_1",
-    module: "instructions",
-    kind: "fixSyntax",
-    difficulty: "easy",
-    category: "JavaScript · Syntax",
-    tags: ["javascript", "syntax"],
-    points: 10,
-    prompt:
-      "Which line fixes the syntax error?\n\nfunction greet(name) {\n  console.log('Hi ' + name\n}",
+    prompt: "According to the passage, which statement is correct?", // ✏️ edit me
+    media: {
+      type: "reading",
+      src: READING_PASSAGE,
+      caption: "Read the passage, then answer.",
+    },
     choices: [
-      "Add a closing ) after name",
-      "Remove the function keyword",
-      "Change ' to \"",
-      "Delete console.log",
+      "A fact stated in the passage (correct)", // ✏️
+      "A plausible distractor",
+      "Another distractor",
+      "One more distractor",
     ],
     correct: 0,
-    explanation: "The console.log call is missing its closing parenthesis.",
-    dimensions: ["instructions", "attention"],
+    explanation: "Point to the line in the passage that proves it.", // ✏️
+    dimensions: ["context", "reading"],
   },
   {
-    id: "ins_arr_1",
-    module: "instructions",
-    kind: "arrangeCode",
-    difficulty: "medium",
-    category: "Python · Arrange",
-    tags: ["python", "arrange"],
-    points: 15,
-    prompt:
-      "Arrange the lines to define a function that returns the square of a number.",
-    sequence: ["def square(n):", "    result = n * n", "    return result"],
-    explanation: "Definition, computation, then return — in that order.",
-    dimensions: ["instructions", "problemSolving", "critical"],
-  },
-  {
-    id: "ins_arr_2",
-    module: "instructions",
-    kind: "arrangeCode",
+    id: "ctx_read_q2",
+    module: "context",
+    kind: "shortAnswer",
     difficulty: "hard",
-    category: "JavaScript · Arrange",
-    tags: ["javascript", "arrange"],
-    points: 20,
-    prompt: "Arrange the lines to build a working countdown from 3.",
-    sequence: [
-      "let n = 3;",
-      "while (n > 0) {",
-      "  console.log(n);",
-      "  n = n - 1;",
-      "}",
-    ],
-    explanation: "Initialise, loop while positive, print, decrement, close.",
-    dimensions: ["instructions", "problemSolving"],
-  },
-  {
-    id: "ins_out_3",
-    module: "instructions",
-    kind: "chooseOutput",
-    difficulty: "expert",
-    category: "JavaScript · Reasoning",
-    tags: ["javascript", "reasoning"],
-    points: 20,
+    category: "Reading · Inference",
+    tags: ["reading", "inference"],
+    points: 15,
+    timeLimit: 120,
     prompt:
-      "What is logged?\n\nconst a = [1, 2, 3];\nconst b = a.map(n => n * 2).filter(n => n > 2);\nconsole.log(b.length);",
-    choices: ["3", "2", "1", "0"],
-    correct: 0,
-    explanation: "map → [2,4,6]; all > 2, so length 3.",
-    dimensions: ["instructions", "problemSolving", "critical"],
+      "Based on the passage, why does this concept matter? Explain in a sentence.", // ✏️
+    media: { type: "reading", src: READING_PASSAGE },
+    idealAnswer: "A model inference the student should reach.", // ✏️
+    keywords: ["reason1", "reason2"],
+    altKeywords: ["because", "important"],
+    explanation: "Good answers connect the concept to a real consequence.", // ✏️
+    dimensions: ["context", "reading", "critical"],
   },
-  // Kids-mode block coding
+
+  // ═══════════════════ MODULE 2 · FOLLOWING INSTRUCTIONS ═══════════════════
+  // A simple logic game: does the student understand and apply the rules?
+  // ── Kids mode: drag-and-drop block coding ──────────────────────────
   {
-    id: "ins_block_1",
+    id: "ins_game_kids_1",
     module: "instructions",
     kind: "blockCoding",
     difficulty: "easy",
-    category: "Blocks · Maze",
-    tags: ["kids", "blocks"],
+    category: "Logic Game · Robot Maze",
+    tags: ["kids", "blocks", "rules"],
     points: 10,
     prompt:
-      "Arrange the blocks so the robot reaches the treasure. It starts facing right and the treasure is two steps right, then one step up.",
+      "🤖 RULES: The robot starts facing RIGHT. 'Move Forward' moves it one tile the way it faces. 'Turn Left' / 'Turn Right' rotate it.\n\nGOAL: reach the ⭐ that is 2 tiles to the RIGHT, then 1 tile UP.\nArrange the blocks in the correct order.",
     sequence: ["Move Forward", "Move Forward", "Turn Left", "Move Forward"],
-    explanation: "Two forwards, turn to face up, one forward.",
+    explanation:
+      "Move right twice, turn to face up, then move up once.",
     dimensions: ["instructions", "problemSolving", "visual"],
   },
   {
-    id: "ins_block_2",
+    id: "ins_game_kids_2",
     module: "instructions",
     kind: "blockCoding",
     difficulty: "medium",
-    category: "Blocks · Loop",
+    category: "Logic Game · Loops",
     tags: ["kids", "blocks", "loop"],
     points: 15,
     prompt:
-      "Arrange the blocks so the robot collects 3 treasures in a straight line ahead, using a repeat block.",
-    sequence: ["Repeat 3 times", "  Move Forward", "  Collect treasure"],
-    explanation: "Repeat the move-and-collect twice more using a loop.",
+      "🤖 RULES: A 'Repeat' block runs the blocks under it multiple times.\n\nGOAL: collect 3 coins in a straight line ahead using a loop.\nArrange the blocks correctly.",
+    sequence: ["Repeat 3 times", "  Move Forward", "  Collect coin"],
+    explanation: "Loop the move-and-collect three times.",
     dimensions: ["instructions", "problemSolving"],
   },
-
-  // ─────────────────────── MODULE 3 · FOCUS & THINKING ──────────────────────
   {
-    id: "foc_pat_1",
-    module: "focus",
-    kind: "patternRecognition",
-    difficulty: "easy",
-    category: "Pattern · Number",
-    tags: ["pattern", "logic"],
-    points: 10,
-    prompt: "What number comes next?  2, 4, 6, 8, ?",
-    choices: ["10", "9", "12", "16"],
-    correct: 0,
-    explanation: "The rule is +2.",
-    dimensions: ["critical", "problemSolving", "attention"],
-  },
-  {
-    id: "foc_pat_2",
-    module: "focus",
-    kind: "patternRecognition",
-    difficulty: "medium",
-    category: "Pattern · Find Rule",
-    tags: ["pattern", "logic"],
-    points: 10,
-    prompt: "Find the rule: 3, 6, 12, 24, ?",
-    choices: ["48", "36", "30", "40"],
-    correct: 0,
-    explanation: "Each term doubles.",
-    dimensions: ["critical", "problemSolving"],
-  },
-  {
-    id: "foc_pat_3",
-    module: "focus",
-    kind: "patternRecognition",
+    id: "ins_game_kids_3",
+    module: "instructions",
+    kind: "blockCoding",
     difficulty: "hard",
-    category: "Pattern · Sequence",
-    tags: ["pattern", "logic"],
-    points: 15,
-    prompt: "What comes next?  1, 1, 2, 3, 5, 8, ?",
-    choices: ["13", "11", "10", "16"],
-    correct: 0,
-    explanation: "Fibonacci — each term is the sum of the two before it.",
-    dimensions: ["critical", "problemSolving", "memory"],
-  },
-  {
-    id: "foc_odd_1",
-    module: "focus",
-    kind: "oddOneOut",
-    difficulty: "easy",
-    category: "Odd One Out",
-    tags: ["attention", "categorization"],
-    points: 10,
-    prompt: "Which one does NOT belong?",
-    choices: ["Apple", "Banana", "Carrot", "Grape"],
-    correct: 2,
-    explanation: "Carrot is a vegetable; the rest are fruits.",
-    dimensions: ["attention", "critical"],
-  },
-  {
-    id: "foc_odd_2",
-    module: "focus",
-    kind: "oddOneOut",
-    difficulty: "medium",
-    category: "Find Incorrect Statement",
-    tags: ["attention", "critical"],
-    points: 10,
-    prompt: "Which statement is FALSE?",
-    choices: [
-      "A strong password is easy to guess",
-      "Firewalls filter network traffic",
-      "Malware can harm your device",
-      "Two-factor auth adds security",
+    category: "Logic Game · Conditions",
+    tags: ["kids", "blocks", "if"],
+    points: 20,
+    prompt:
+      "🤖 RULES: An 'If wall ahead' block only runs its inside blocks when a wall is in front.\n\nGOAL: move forward, and if a wall appears, turn right then keep moving.\nArrange the blocks correctly.",
+    sequence: [
+      "Move Forward",
+      "If wall ahead",
+      "  Turn Right",
+      "Move Forward",
     ],
+    explanation: "Advance, react to the wall by turning, then continue.",
+    dimensions: ["instructions", "problemSolving", "critical"],
+  },
+  // ── Teens mode: rule-following logic (no drag maze) ────────────────
+  {
+    id: "ins_game_teens_1",
+    module: "instructions",
+    kind: "chooseOutput",
+    difficulty: "easy",
+    category: "Logic Game · Follow the Rule",
+    tags: ["teens", "rules", "output"],
+    points: 10,
+    prompt:
+      "RULE: each step doubles the number, then the loop runs 2 times.\n\nstart = 3\nrepeat 2 times:\n    start = start * 2\nprint(start)",
+    choices: ["12", "6", "9", "24"],
     correct: 0,
-    explanation: "A strong password should be HARD to guess.",
-    dimensions: ["attention", "critical", "context"],
+    explanation: "3 → 6 → 12 after two doublings.",
+    dimensions: ["instructions", "problemSolving", "critical"],
   },
   {
-    id: "foc_mem_1",
+    id: "ins_game_teens_2",
+    module: "instructions",
+    kind: "arrangeCode",
+    difficulty: "medium",
+    category: "Logic Game · Build the Steps",
+    tags: ["teens", "rules", "arrange"],
+    points: 15,
+    prompt:
+      "Arrange the steps so the program counts DOWN from 3 to 1 and prints each number.",
+    sequence: ["n = 3", "while n > 0:", "    print(n)", "    n = n - 1"],
+    explanation: "Start at 3, loop while positive, print, then decrease.",
+    dimensions: ["instructions", "problemSolving"],
+  },
+  {
+    id: "ins_game_teens_3",
+    module: "instructions",
+    kind: "chooseOutput",
+    difficulty: "hard",
+    category: "Logic Game · Trace the Rules",
+    tags: ["teens", "rules", "trace"],
+    points: 20,
+    prompt:
+      "RULE: only EVEN numbers are added to the total.\n\ntotal = 0\nfor n in [1, 2, 3, 4]:\n    if n is even:\n        total = total + n\nprint(total)",
+    choices: ["6", "10", "4", "2"],
+    correct: 0,
+    explanation: "Even numbers 2 and 4 sum to 6.",
+    dimensions: ["instructions", "problemSolving", "critical"],
+  },
+
+  // ═══════════════ MODULE 3 · FOCUS & CRITICAL THINKING ═══════════════
+  // "Debug Detective": working memory · selective attention · reasoning.
+  {
+    id: "foc_memory_1",
     module: "focus",
     kind: "memorySequence",
     difficulty: "medium",
-    category: "Working Memory · Sequence",
+    category: "Working Memory · Simon Says",
     tags: ["memory", "focus"],
     points: 15,
     prompt:
-      "Memorise the sequence shown, then reproduce it in the same order once it disappears.",
+      "Watch the sequence of colours, then reproduce it in the SAME order once it disappears.",
     activity: {
       variant: "sequence",
       symbols: ["🔵", "🟢", "🟡", "🔴", "🟣", "🟠"],
-      sequence: ["🔵", "🟡", "🔴", "🟢"],
+      sequence: ["🔵", "🟡", "🔴", "🟢"], // ✏️ edit the pattern to reproduce
     },
-    explanation: "Recall the exact order of the colours.",
+    explanation: "Tests how much you can hold in working memory at once.",
     dimensions: ["memory", "attention", "visual"],
   },
   {
-    id: "foc_mem_2",
-    module: "focus",
-    kind: "memorySequence",
-    difficulty: "hard",
-    category: "Working Memory · Simon",
-    tags: ["memory", "focus"],
-    points: 20,
-    prompt: "Watch the sequence, then reproduce the longer pattern from memory.",
-    activity: {
-      variant: "sequence",
-      symbols: ["🔵", "🟢", "🟡", "🔴", "🟣", "🟠"],
-      sequence: ["🟣", "🔵", "🟠", "🟢", "🔴"],
-    },
-    explanation: "Five-item recall tests deeper working memory.",
-    dimensions: ["memory", "attention"],
-  },
-  {
-    id: "foc_vis_1",
+    id: "foc_attention_1",
     module: "focus",
     kind: "visualSearch",
     difficulty: "medium",
-    category: "Selective Attention · Visual Search",
-    tags: ["visual", "attention"],
+    category: "Selective Attention · Find the Bugs",
+    tags: ["attention", "visual"],
     points: 15,
-    prompt: "Find and click every ★ (star) hidden in the grid. Ignore the circles.",
+    prompt:
+      "Find and click every 🐞 (bug) hidden in the grid. Ignore everything else — accuracy matters more than speed.",
     activity: {
       variant: "grid",
       gridSize: 25,
+      // ✏️ 🐞 = target, other emojis = distractors. `targets` = indices of 🐞.
       symbols: [
-        "●","●","★","●","●",
-        "●","●","●","●","★",
-        "★","●","●","●","●",
-        "●","●","●","★","●",
-        "●","★","●","●","●",
+        "🍃","🐞","🍃","🍃","🐞",
+        "🍃","🍃","🍃","🐞","🍃",
+        "🐞","🍃","🍃","🍃","🍃",
+        "🍃","🍃","🐞","🍃","🍃",
+        "🍃","🐞","🍃","🍃","🐞",
       ],
-      targets: [2, 9, 10, 18, 21],
+      targets: [1, 4, 8, 10, 17, 21, 24],
     },
-    explanation: "There are five stars to locate.",
-    dimensions: ["visual", "attention"],
+    explanation: "Sustained, selective attention: spot targets among distractors.",
+    dimensions: ["attention", "visual"],
   },
   {
-    id: "foc_vis_2",
+    id: "foc_reasoning_1",
     module: "focus",
-    kind: "visualSearch",
-    difficulty: "hard",
-    category: "Selective Attention · Spot Target",
-    tags: ["visual", "attention"],
+    kind: "oddOneOut",
+    difficulty: "medium",
+    category: "Critical Thinking · Spot the Flaw",
+    tags: ["critical", "reasoning"],
     points: 15,
-    prompt: "Click every ▲ (triangle). There are distractors that look similar.",
-    activity: {
-      variant: "grid",
-      gridSize: 25,
-      symbols: [
-        "▽","▲","▽","▽","▲",
-        "▽","▽","▽","▲","▽",
-        "▲","▽","▽","▽","▽",
-        "▽","▽","▲","▽","▽",
-        "▽","▽","▽","▽","▲",
-      ],
-      targets: [1, 4, 8, 10, 17, 24],
-    },
-    explanation: "Six upward triangles are hidden among downward ones.",
-    dimensions: ["visual", "attention"],
+    prompt: "Which statement is INCORRECT (the flawed one)?", // ✏️ edit me
+    choices: [
+      "A loop repeats a set of steps.", // true
+      "A variable stores a value.", // true
+      "A comment changes what the program does.", // FALSE ← the flaw
+      "A condition decides which path to take.", // true
+    ],
+    correct: 2,
+    explanation: "Comments are ignored by the computer — they don't affect behaviour.",
+    dimensions: ["critical", "attention", "context"],
   },
   {
-    id: "foc_pat_4",
+    id: "foc_reasoning_2",
     module: "focus",
     kind: "patternRecognition",
-    difficulty: "expert",
-    category: "Logical Puzzle",
-    tags: ["logic", "critical"],
+    difficulty: "hard",
+    category: "Critical Thinking · Find the Rule",
+    tags: ["critical", "logic"],
     points: 20,
-    prompt:
-      "If all Bloops are Razzies, and all Razzies are Lazzies, which must be true?",
-    choices: [
-      "All Bloops are Lazzies",
-      "All Lazzies are Bloops",
-      "No Bloops are Lazzies",
-      "Some Razzies are not Lazzies",
-    ],
+    prompt: "What number comes next?  2, 4, 8, 16, ?", // ✏️ edit me
+    choices: ["32", "24", "20", "18"],
     correct: 0,
-    explanation: "Transitive relation: Bloops ⊆ Razzies ⊆ Lazzies.",
-    dimensions: ["critical", "problemSolving"],
+    explanation: "Each term doubles the previous one.",
+    dimensions: ["critical", "problemSolving", "memory"],
   },
 ];

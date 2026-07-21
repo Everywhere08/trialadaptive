@@ -139,7 +139,17 @@ export const usePlatformStore = create<PlatformState>()(
     }),
     {
       name: "adaptive-learning-store",
-      version: 1,
+      // Bump when the seed template changes so existing devices pick it up.
+      version: 2,
+      migrate: (persisted, fromVersion) => {
+        const state = persisted as Partial<PlatformState> | undefined;
+        // Refresh the question bank to the latest template on upgrade,
+        // while preserving students, results, and any in-progress attempt.
+        if (fromVersion < 2 && state) {
+          return { ...state, questions: SEED_QUESTIONS } as PlatformState;
+        }
+        return state as PlatformState;
+      },
       partialize: (s) => ({
         questions: s.questions,
         students: s.students,
