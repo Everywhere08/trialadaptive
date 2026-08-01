@@ -6,8 +6,8 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Check, Printer, Save, X } from "lucide-react";
 import { usePlatformStore } from "@/lib/store";
 import { describeAnswer, describeCorrect } from "@/lib/describe";
+import { useT, useLang, localizeQuestion } from "@/lib/i18n";
 import { formatDuration } from "@/lib/utils";
-import { MODULE_META } from "@/lib/types";
 import { ResultProfile } from "@/components/results/result-profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ResultDetailPage() {
   const params = useParams<{ id: string }>();
+  const { t } = useT();
+  const lang = useLang();
   const hydrated = usePlatformStore((s) => s.hydrated);
   const result = usePlatformStore((s) =>
     s.results.find((r) => r.id === params.id),
@@ -30,8 +32,8 @@ export default function ResultDetailPage() {
   const [savedComment, setSavedComment] = useState(false);
 
   const questionById = useMemo(
-    () => new Map(questions.map((q) => [q.id, q])),
-    [questions],
+    () => new Map(questions.map((q) => [q.id, localizeQuestion(q, lang)])),
+    [questions, lang],
   );
 
   if (!hydrated) return <Skeleton className="h-96 w-full" />;
@@ -39,10 +41,10 @@ export default function ResultDetailPage() {
   if (!result) {
     return (
       <div className="py-16 text-center">
-        <p className="text-muted-foreground">Result not found.</p>
+        <p className="text-muted-foreground">{t("resd.notFound")}</p>
         <Link href="/teacher/results" className="mt-4 inline-block">
           <Button variant="outline">
-            <ArrowLeft className="size-4" /> Back to results
+            <ArrowLeft className="size-4" /> {t("resd.backToResults")}
           </Button>
         </Link>
       </div>
@@ -60,11 +62,11 @@ export default function ResultDetailPage() {
       <div className="flex items-center justify-between no-print">
         <Link href="/teacher/results">
           <Button variant="ghost" size="sm">
-            <ArrowLeft className="size-4" /> Back
+            <ArrowLeft className="size-4" /> {t("common.back")}
           </Button>
         </Link>
         <Button variant="outline" size="sm" onClick={() => window.print()}>
-          <Printer className="size-4" /> Print report
+          <Printer className="size-4" /> {t("resd.printReport")}
         </Button>
       </div>
 
@@ -73,19 +75,17 @@ export default function ResultDetailPage() {
       {/* Teacher comment */}
       <Card className="no-print">
         <CardHeader>
-          <CardTitle className="text-base">Teacher comment</CardTitle>
+          <CardTitle className="text-base">{t("rp.teacherComment")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <Textarea
-            placeholder={
-              result.teacherComment ?? "Add feedback for this student's report…"
-            }
+            placeholder={result.teacherComment ?? t("resd.commentPlaceholder")}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
           />
           <Button onClick={saveComment} size="sm">
             <Save className="size-4" />
-            {savedComment ? "Saved!" : "Save comment"}
+            {savedComment ? t("resd.saved") : t("resd.saveComment")}
           </Button>
         </CardContent>
       </Card>
@@ -94,7 +94,7 @@ export default function ResultDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Answer review ({result.answers.length})
+            {t("resd.answerReview")} ({result.answers.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -107,19 +107,23 @@ export default function ResultDetailPage() {
                 className="rounded-2xl border border-border p-4"
               >
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{MODULE_META[a.module].short}</Badge>
-                  <Badge variant="outline">{a.difficulty}</Badge>
+                  <Badge variant="secondary">{t(`module.${a.module}.short`)}</Badge>
+                  <Badge variant="outline">{t(`diff.${a.difficulty}`)}</Badge>
                   {a.correct ? (
                     <Badge variant="accent" className="gap-1">
-                      <Check className="size-3" /> Correct
+                      <Check className="size-3" /> {t("resd.correct")}
                     </Badge>
                   ) : (
                     <Badge variant="destructive" className="gap-1">
-                      <X className="size-3" /> Review
+                      <X className="size-3" /> {t("resd.review")}
                     </Badge>
                   )}
                   <span className="ml-auto text-xs text-muted-foreground">
-                    {a.timeSpent}s · {a.misclicks} misclicks · {a.retries} retries
+                    {t("resd.stats", {
+                      time: a.timeSpent,
+                      mis: a.misclicks,
+                      ret: a.retries,
+                    })}
                   </span>
                 </div>
 
@@ -130,38 +134,39 @@ export default function ResultDetailPage() {
                 <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                   <div className="rounded-xl bg-secondary/50 p-3">
                     <p className="text-xs font-medium text-muted-foreground">
-                      Student answer
+                      {t("resd.studentAnswer")}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap">
-                      {q ? describeAnswer(q, a.value) : String(a.value)}
+                      {q ? describeAnswer(q, a.value, t) : String(a.value)}
                     </p>
                   </div>
                   <div className="rounded-xl bg-accent/5 p-3">
                     <p className="text-xs font-medium text-muted-foreground">
-                      Ideal / correct
+                      {t("resd.idealCorrect")}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap">
-                      {q ? describeCorrect(q) : "—"}
+                      {q ? describeCorrect(q, t) : "—"}
                     </p>
                   </div>
                 </div>
 
                 {q?.explanation && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    <span className="font-medium">Why:</span> {q.explanation}
+                    <span className="font-medium">{t("resd.why")}</span>{" "}
+                    {q.explanation}
                   </p>
                 )}
 
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   <span className="text-xs text-muted-foreground">
-                    Auto score:{" "}
+                    {t("resd.autoScore")}{" "}
                     <span className="font-semibold text-foreground">
                       {a.autoScore}%
                     </span>
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-muted-foreground">
-                      Override:
+                      {t("resd.override")}
                     </span>
                     <Input
                       type="number"
@@ -180,7 +185,7 @@ export default function ResultDetailPage() {
                       }}
                     />
                     <Badge variant={effective >= 60 ? "accent" : "warning"}>
-                      Final {effective}%
+                      {t("resd.final", { v: effective })}
                     </Badge>
                   </div>
                 </div>

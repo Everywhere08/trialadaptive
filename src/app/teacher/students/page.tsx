@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Users } from "lucide-react";
 import { usePlatformStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import { formatDate } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function StudentsPage() {
+  const { t } = useT();
   const hydrated = usePlatformStore((s) => s.hydrated);
   const students = usePlatformStore((s) => s.students);
   const results = usePlatformStore((s) => s.results);
@@ -57,9 +59,9 @@ export default function StudentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("stu.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {students.length} registered · search and filter by class.
+          {t("stu.subtitle", { n: students.length })}
         </p>
       </div>
 
@@ -68,7 +70,7 @@ export default function StudentsPage() {
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="Search by name or ID…"
+            placeholder={t("stu.searchNameId")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -78,7 +80,7 @@ export default function StudentsPage() {
           value={cls}
           onChange={(e) => setCls(e.target.value)}
         >
-          <option value="all">All classes</option>
+          <option value="all">{t("common.allClasses")}</option>
           {classes.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -93,11 +95,11 @@ export default function StudentsPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-border bg-secondary/40 text-left text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Student</th>
-                  <th className="px-4 py-3 font-medium">Class</th>
-                  <th className="px-4 py-3 font-medium">Attempts</th>
-                  <th className="px-4 py-3 font-medium">Avg score</th>
-                  <th className="px-4 py-3 font-medium">Last active</th>
+                  <th className="px-4 py-3 font-medium">{t("stu.colStudent")}</th>
+                  <th className="px-4 py-3 font-medium">{t("stu.colClass")}</th>
+                  <th className="px-4 py-3 font-medium">{t("stu.colAttempts")}</th>
+                  <th className="px-4 py-3 font-medium">{t("stu.colAvg")}</th>
+                  <th className="px-4 py-3 font-medium">{t("stu.colLastActive")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -143,8 +145,8 @@ export default function StudentsPage() {
       ) : (
         <EmptyState
           icon={Users}
-          title="No students found"
-          description="Students appear here after they sign in and take the assessment."
+          title={t("stu.noneTitle")}
+          description={t("stu.noneDesc")}
         />
       )}
     </div>

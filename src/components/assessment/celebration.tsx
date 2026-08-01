@@ -1,11 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { PartyPopper } from "lucide-react";
+import { Trophy } from "lucide-react";
 
-const COLORS = ["#2563EB", "#22C55E", "#F59E0B", "#EF4444", "#8B5CF6"];
+/* Roman palette: gold, terracotta, imperial purple, pale gold, dark terracotta */
+const COLORS = ["#c47f1e", "#d9522f", "#6f48a3", "#e9c465", "#94301b"];
 
-/** Lightweight confetti burst + message shown between modules. */
+/** Confetti burst in Roman colours + Trophy icon shown between modules. */
 export function Celebration({
   title,
   subtitle,
@@ -42,9 +43,9 @@ export function Celebration({
         initial={{ scale: 0, rotate: -20 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={{ type: "spring", stiffness: 260, damping: 16 }}
-        className="mb-5 grid size-16 place-items-center rounded-3xl bg-accent/15"
+        className="mb-5 grid size-16 place-items-center rounded-3xl bg-[hsl(var(--primary))]/15"
       >
-        <PartyPopper className="size-8 text-accent" />
+        <Trophy className="size-8 text-[hsl(var(--primary))]" />
       </motion.span>
       <motion.h2
         initial={{ opacity: 0, y: 10 }}

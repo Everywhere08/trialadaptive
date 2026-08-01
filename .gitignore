@@ -32,3 +32,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# scratch / working files (not needed for deploy)
+/tmp
+/tools
+/assets
+/docs/image-prompts
+/docs/image-prompts.zip
+*.jfif
+Desain tanpa judul.png
+uno.jfif

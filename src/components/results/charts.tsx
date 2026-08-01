@@ -15,7 +15,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { DimensionScores, DIMENSION_LABELS, Dimension } from "@/lib/types";
+import { DimensionScores, Dimension } from "@/lib/types";
+import { useT } from "@/lib/i18n";
 
 const chartTooltip = {
   contentStyle: {
@@ -28,8 +29,9 @@ const chartTooltip = {
 };
 
 export function DimensionRadar({ scores }: { scores: DimensionScores }) {
+  const { t } = useT();
   const data = (Object.keys(scores) as Dimension[]).map((k) => ({
-    dimension: DIMENSION_LABELS[k],
+    dimension: t(`dim.${k}`),
     value: scores[k],
   }));
   return (

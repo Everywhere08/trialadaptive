@@ -1,17 +1,18 @@
 "use client";
 
 import {
-  Award,
-  Brain,
-  Clock,
-  Lightbulb,
+  Flame,
+  Hourglass,
+  Scroll,
+  Shield,
   Sparkles,
-  Target,
+  Trophy,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { AssessmentResult, DIMENSION_LABELS, Dimension, MODULE_META, ModuleId } from "@/lib/types";
+import { AssessmentResult, Dimension, ModuleId } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -25,8 +26,9 @@ function scoreTone(score: number) {
 }
 
 export function ResultProfile({ result }: { result: AssessmentResult }) {
+  const { t, tk } = useT();
   const moduleData = (Object.keys(result.moduleScores) as ModuleId[]).map((m) => ({
-    name: MODULE_META[m].short,
+    name: t(`module.${m}.short`),
     score: result.moduleScores[m],
   }));
   const dims = Object.keys(result.dimensionScores) as Dimension[];
@@ -56,21 +58,22 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
               </span>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Overall learning index</p>
+              <p className="text-sm text-muted-foreground">{t("rp.overallIndex")}</p>
               <h2 className="text-xl font-semibold">{result.student.name}</h2>
               <p className="text-sm text-muted-foreground">
-                {result.student.className} · ID {result.student.studentId}
+                {result.student.className} · {t("rp.idPrefix")}{" "}
+                {result.student.studentId}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 sm:justify-end">
             {result.learningStyles.map((s) => (
               <Badge key={s} variant="accent" className="gap-1 py-1.5">
-                <Sparkles className="size-3" /> {s}
+                <Sparkles className="size-3" /> {tk("style", s)}
               </Badge>
             ))}
             <Badge variant="secondary" className="gap-1 py-1.5">
-              <Clock className="size-3" /> {formatDuration(result.durationSeconds)}
+              <Hourglass className="size-3" /> {formatDuration(result.durationSeconds)}
             </Badge>
           </div>
         </div>
@@ -81,7 +84,7 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Brain className="size-4 text-primary" /> Cognitive profile
+              <Scroll className="size-4 text-primary" /> {t("rp.cognitiveProfile")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -91,7 +94,7 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Target className="size-4 text-primary" /> Module scores
+              <Shield className="size-4 text-primary" /> {t("rp.moduleScores")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -103,13 +106,13 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
       {/* Dimension bars */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Ability breakdown</CardTitle>
+          <CardTitle className="text-base">{t("rp.abilityBreakdown")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {dims.map((d) => (
             <div key={d}>
               <div className="mb-1.5 flex items-center justify-between text-sm">
-                <span className="font-medium">{DIMENSION_LABELS[d]}</span>
+                <span className="font-medium">{t(`dim.${d}`)}</span>
                 <span className={`tabular-nums font-semibold ${scoreTone(result.dimensionScores[d])}`}>
                   {result.dimensionScores[d]}%
                 </span>
@@ -125,14 +128,15 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <TrendingUp className="size-4 text-accent" /> Strengths
+              <TrendingUp className="size-4 text-accent" /> {t("rp.strengths")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 text-sm text-muted-foreground">
               {result.strengths.map((s) => (
                 <li key={s} className="flex items-start gap-2">
-                  <Award className="mt-0.5 size-4 shrink-0 text-accent" /> {s}
+                  <Trophy className="mt-0.5 size-4 shrink-0 text-accent" />{" "}
+                  {tk("dim", s)}
                 </li>
               ))}
             </ul>
@@ -141,7 +145,7 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <TrendingDown className="size-4 text-amber-500" /> Growth areas
+              <TrendingDown className="size-4 text-amber-500" /> {t("rp.growthAreas")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -149,28 +153,28 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 {result.weaknesses.map((s) => (
                   <li key={s} className="flex items-start gap-2">
-                    <Target className="mt-0.5 size-4 shrink-0 text-amber-500" /> {s}
+                    <Shield className="mt-0.5 size-4 shrink-0 text-amber-500" />{" "}
+                    {tk("dim", s)}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Balanced across the board — no clear weak spots.
-              </p>
+              <p className="text-sm text-muted-foreground">{t("rp.balanced")}</p>
             )}
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Lightbulb className="size-4 text-primary" /> Recommendations
+              <Flame className="size-4 text-primary" /> {t("rp.recommendations")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 text-sm text-muted-foreground">
               {result.recommendations.map((s) => (
                 <li key={s} className="flex items-start gap-2">
-                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" /> {s}
+                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />{" "}
+                  {tk("rec", s)}
                 </li>
               ))}
             </ul>
@@ -181,7 +185,7 @@ export function ResultProfile({ result }: { result: AssessmentResult }) {
       {result.teacherComment && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Teacher comment</CardTitle>
+            <CardTitle className="text-base">{t("rp.teacherComment")}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">{result.teacherComment}</p>

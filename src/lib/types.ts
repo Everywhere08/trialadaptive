@@ -5,7 +5,7 @@
  * storage layer can be swapped for Supabase/Firebase without touching UI code.
  */
 
-export type ModuleId = "context" | "instructions" | "focus";
+export type ModuleId = "context" | "instructions";
 
 export type Difficulty = "easy" | "medium" | "hard" | "expert";
 
@@ -34,6 +34,7 @@ export type QuestionKind =
   | "fixSyntax"
   | "arrangeCode"
   | "blockCoding"
+  | "instructionGame"
   // Focus module
   | "patternRecognition"
   | "memorySequence"
@@ -44,6 +45,25 @@ export type QuestionKind =
 export interface MatchingPair {
   left: string;
   right: string;
+}
+
+/**
+ * Language overrides for a question. English lives in the base fields; other
+ * languages provide overrides here. Fields left out fall back to the base.
+ */
+export interface QuestionTranslation {
+  prompt?: string;
+  category?: string;
+  choices?: string[];
+  sequence?: string[];
+  idealAnswer?: string;
+  keywords?: string[];
+  altKeywords?: string[];
+  explanation?: string;
+  hints?: string[];
+  mediaSrc?: string; // translated reading passage (type "reading") or image url
+  mediaReading?: string; // translated passage below the image (image+reading type)
+  mediaCaption?: string;
 }
 
 export interface Question {
@@ -58,9 +78,10 @@ export interface Question {
   prompt: string;
   /** Optional media / stimulus. */
   media?: {
-    type: "youtube" | "image" | "reading";
-    src: string; // youtube id, image url, or reading passage html/text
+    type: "youtube" | "image" | "reading" | "image+reading";
+    src: string; // youtube id, image url, or reading passage text
     caption?: string;
+    reading?: string; // passage shown below the image (image+reading type only)
   };
   /** Choices for MC / trueFalse / chooseOutput / oddOneOut. */
   choices?: string[];
@@ -76,11 +97,68 @@ export interface Question {
   altKeywords?: string[];
   /** Focus-activity payloads (grid, symbols, etc.). */
   activity?: FocusActivity;
+  /** Instruction-minigame config (kind === "instructionGame"). */
+  game?: GameConfig;
   explanation?: string;
   hints?: string[];
   /** Which cognitive dimensions this question contributes to. */
   dimensions: Dimension[];
+  /** Which mode(s) serve this question. Absent = served in both kids & teens. */
+  modes?: ("kids" | "teens")[];
+  /** Per-language text overrides (e.g. `id` for Bahasa Indonesia). */
+  i18n?: Partial<Record<"id" | "en", QuestionTranslation>>;
 }
+
+/**
+ * Config for an "instructionGame" question — a self-contained instruction-
+ * following minigame. The `game` tag selects which minigame renders; every
+ * game reports a `string[]` action trace that is graded centrally against the
+ * config (see `scoreInstructionGame` in `scoring.ts`). Item *labels* are
+ * resolved from stable keys via `gameT` (see `data/instructions-games.ts`), so
+ * only these language-neutral keys live here.
+ */
+export type GameConfig =
+  | {
+      /** Simon-says command recall — watch a sequence, tap it back in order. */
+      game: "simonCommands";
+      /** Command keys offered as buttons in the input phase. */
+      palette: string[];
+      /** The sequence the commander displays. `simon:false` items are decoys. */
+      show: { key: string; simon: boolean }[];
+      /** Expected taps, in order (the `simon:true` items for the teen filter). */
+      target: string[];
+      /** Teens: only obey commands prefixed "Simon says". */
+      simonSays?: boolean;
+    }
+  | {
+      /** Recipe — tap ingredients into the pot in the exact order. */
+      game: "buildOrder";
+      /** Ingredient keys offered as buttons. */
+      palette: string[];
+      /** Exact ordered list of ingredients to add (repeats allowed). */
+      target: string[];
+      /** Ingredients that must NOT be added (teens). */
+      forbidden?: string[];
+    }
+  | {
+      /** Traffic light — apply the go/stop rule under time pressure. */
+      game: "stopGo";
+      /** Lights shown one at a time. */
+      rounds: { light: "green" | "red" | "yellow" }[];
+      /** How long (ms) each light stays before auto-advancing. */
+      windowMs: number;
+    }
+  | {
+      /** Follow the map — read worded directions, tap arrows to walk a token. */
+      game: "followMap";
+      cols: number;
+      rows: number;
+      /** Start / goal cell indices (row-major). */
+      start: number;
+      goal: number;
+      /** Expected moves in order: e.g. ["up","up","right"]. */
+      target: string[];
+    };
 
 /** Structured payload for interactive focus activities. */
 export interface FocusActivity {
@@ -181,12 +259,6 @@ export const MODULE_META: Record<
     short: "Instructions",
     description:
       "How accurately you interpret and execute step-by-step logic.",
-  },
-  focus: {
-    title: "Focus & Critical Thinking",
-    short: "Focus",
-    description:
-      "Your attention, working memory, and pattern reasoning under load.",
   },
 };
 

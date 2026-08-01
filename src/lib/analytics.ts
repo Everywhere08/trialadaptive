@@ -43,18 +43,13 @@ export function averageByClass(results: AssessmentResult[]) {
     .sort((a, b) => b.value - a.value);
 }
 
-/** Average score per module across all results. */
+/** Average score per module across all results. `name` is the module id key. */
 export function averageByModule(results: AssessmentResult[]) {
-  const modules: ModuleId[] = ["context", "instructions", "focus"];
-  const labels: Record<ModuleId, string> = {
-    context: "Context",
-    instructions: "Instructions",
-    focus: "Focus",
-  };
+  const modules: ModuleId[] = ["context", "instructions"];
   return modules.map((m) => {
     const vals = results.map((r) => r.moduleScores[m]).filter((v) => v > 0);
     return {
-      name: labels[m],
+      name: m,
       value: vals.length
         ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)
         : 0,
@@ -104,11 +99,12 @@ export function difficultyDistribution(results: AssessmentResult[]) {
   const dist: Record<string, number> = { easy: 0, medium: 0, hard: 0, expert: 0 };
   for (const r of results)
     for (const a of r.answers) dist[a.difficulty] = (dist[a.difficulty] ?? 0) + 1;
+  // `name` is the difficulty key; translate with `diff.<key>` at display.
   return [
-    { name: "Easy", value: dist.easy },
-    { name: "Medium", value: dist.medium },
-    { name: "Hard", value: dist.hard },
-    { name: "Expert", value: dist.expert },
+    { name: "easy", value: dist.easy },
+    { name: "medium", value: dist.medium },
+    { name: "hard", value: dist.hard },
+    { name: "expert", value: dist.expert },
   ];
 }
 

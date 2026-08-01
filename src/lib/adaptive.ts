@@ -36,18 +36,22 @@ export function pickQuestion(
   target: Difficulty,
   servedIds: string[],
   mode: "kids" | "teens",
+  ordered = false,
 ): Question | null {
   const served = new Set(servedIds);
   const pool = bank.filter(
     (q) =>
       q.module === module &&
       !served.has(q.id) &&
-      (module !== "instructions" ||
-        (mode === "kids"
-          ? q.kind === "blockCoding"
-          : q.kind !== "blockCoding")),
+      // Per-question mode gate. Kids vs teens variants (including the
+      // Instructions minigames) are separated purely by each question's `modes`.
+      (!q.modes || q.modes.includes(mode)),
   );
   if (pool.length === 0) return null;
+
+  // Fixed-order modules (e.g. the guided Context warm-up) play their questions
+  // in authored bank order instead of adapting difficulty up/down.
+  if (ordered) return pool[0];
 
   const targetIdx = DIFFICULTY_ORDER.indexOf(target);
   // Order difficulties by distance from the target.
@@ -111,11 +115,8 @@ export function computeDimensionScores(answers: AnswerRecord[]): DimensionScores
 export function computeModuleScores(
   answers: AnswerRecord[],
 ): Record<ModuleId, number> {
-  const modules: ModuleId[] = ["context", "instructions", "focus"];
-  const out = { context: 0, instructions: 0, focus: 0 } as Record<
-    ModuleId,
-    number
-  >;
+  const modules: ModuleId[] = ["context", "instructions"];
+  const out = { context: 0, instructions: 0 } as Record<ModuleId, number>;
   for (const m of modules) {
     const rows = answers.filter((a) => a.module === m);
     if (!rows.length) continue;
@@ -125,14 +126,17 @@ export function computeModuleScores(
   return out;
 }
 
-/** Derive a learning-style label set from the dimension profile. */
+/**
+ * Derive a learning-style set from the dimension profile.
+ * Returns stable keys (translate with `style.<key>` at display time).
+ */
 export function deriveLearningStyles(dims: DimensionScores): string[] {
   const styles: { label: string; value: number }[] = [
-    { label: "Visual", value: (dims.visual + dims.context) / 2 },
-    { label: "Logical", value: (dims.critical + dims.problemSolving) / 2 },
-    { label: "Interactive", value: (dims.instructions + dims.attention) / 2 },
-    { label: "Verbal", value: (dims.reading + dims.context) / 2 },
-    { label: "Reflective", value: (dims.memory + dims.critical) / 2 },
+    { label: "visual", value: (dims.visual + dims.context) / 2 },
+    { label: "logical", value: (dims.critical + dims.problemSolving) / 2 },
+    { label: "interactive", value: (dims.instructions + dims.attention) / 2 },
+    { label: "verbal", value: (dims.reading + dims.context) / 2 },
+    { label: "reflective", value: (dims.memory + dims.critical) / 2 },
   ];
   return styles
     .sort((a, b) => b.value - a.value)
@@ -140,55 +144,32 @@ export function deriveLearningStyles(dims: DimensionScores): string[] {
     .map((s) => s.label);
 }
 
-const DIM_LABELS: Record<Dimension, string> = {
-  context: "Context Understanding",
-  instructions: "Following Instructions",
-  critical: "Critical Thinking",
-  reading: "Reading Comprehension",
-  visual: "Visual Processing",
-  memory: "Working Memory",
-  attention: "Sustained Attention",
-  problemSolving: "Problem Solving",
-};
-
+/**
+ * Strengths/weaknesses as dimension keys (translate with `dim.<key>`).
+ */
 export function deriveStrengthsWeaknesses(dims: DimensionScores) {
   const entries = (Object.entries(dims) as [Dimension, number][])
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1]);
-  const strengths = entries.slice(0, 3).map(([k]) => DIM_LABELS[k]);
+  const strengths = entries.slice(0, 3).map(([k]) => k);
   const weaknesses = entries
     .slice(-3)
     .reverse()
     .filter(([, v]) => v < 75)
-    .map(([k]) => DIM_LABELS[k]);
+    .map(([k]) => k);
   return { strengths, weaknesses };
 }
 
+/**
+ * Recommendations as stable keys (translate with `rec.<key>`).
+ */
 export function deriveRecommendations(dims: DimensionScores): string[] {
   const recs: string[] = [];
-  if (dims.attention < 70)
-    recs.push(
-      "Introduce short, timed focus drills to build sustained attention gradually.",
-    );
-  if (dims.memory < 70)
-    recs.push(
-      "Use spaced-repetition and chunking exercises to strengthen working memory.",
-    );
-  if (dims.reading < 70)
-    recs.push(
-      "Pair readings with guided questions that move from fact to inference.",
-    );
-  if (dims.instructions < 70)
-    recs.push(
-      "Provide multi-step tasks with visual checklists before removing scaffolding.",
-    );
-  if (dims.critical < 70)
-    recs.push(
-      "Encourage 'explain your reasoning' prompts to deepen critical thinking.",
-    );
-  if (recs.length === 0)
-    recs.push(
-      "Strong, balanced profile — offer enrichment tasks and peer-teaching opportunities.",
-    );
+  if (dims.attention < 70) recs.push("attention");
+  if (dims.memory < 70) recs.push("memory");
+  if (dims.reading < 70) recs.push("reading");
+  if (dims.instructions < 70) recs.push("instructions");
+  if (dims.critical < 70) recs.push("critical");
+  if (recs.length === 0) recs.push("balanced");
   return recs;
 }

@@ -49,6 +49,46 @@ function scoreOrdering(value: string[], correct: string[]): number {
   return Math.round((correctPositions / correct.length) * 100);
 }
 
+const clampScore = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+
+/**
+ * Score an instruction-following minigame from its action trace.
+ *   simonCommands / followMap — ordered match vs the target sequence.
+ *   buildOrder — ordered match, minus a heavy penalty for each forbidden add.
+ *   stopGo — the trace is one "ok"/"err" token per round; score = ok ratio.
+ */
+function scoreInstructionGame(
+  question: Question,
+  value: AnswerValue,
+): { score: number; correct: boolean } {
+  const cfg = question.game;
+  const trace = (Array.isArray(value) ? value : []) as string[];
+  if (!cfg) return { score: 0, correct: false };
+
+  switch (cfg.game) {
+    case "simonCommands":
+    case "followMap": {
+      const score = scoreOrdering(trace, cfg.target);
+      return { score, correct: score >= 80 };
+    }
+    case "buildOrder": {
+      const forbidden = cfg.forbidden ?? [];
+      const clean = trace.filter((t) => !forbidden.includes(t));
+      const bad = trace.length - clean.length;
+      const score = clampScore(scoreOrdering(clean, cfg.target) - bad * 25);
+      return { score, correct: score >= 80 };
+    }
+    case "stopGo": {
+      if (!trace.length) return { score: 0, correct: false };
+      const ok = trace.filter((t) => t === "ok").length;
+      const score = clampScore((ok / trace.length) * 100);
+      return { score, correct: score >= 80 };
+    }
+    default:
+      return { score: 0, correct: false };
+  }
+}
+
 function arraysEqualAsSets(a: number[], b: number[]) {
   if (a.length !== b.length) return false;
   const sa = [...a].sort();
@@ -94,6 +134,9 @@ export function gradeAnswer(
       const score = scoreOrdering(val, seq);
       return { score, correct: score >= 80 };
     }
+
+    case "instructionGame":
+      return scoreInstructionGame(question, value);
 
     case "matching": {
       const pairs = question.pairs ?? [];

@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Copy,
   Download,
-  ListChecks,
+  Scroll,
   Pencil,
   Plus,
   RotateCcw,
@@ -13,7 +14,8 @@ import {
   Upload,
 } from "lucide-react";
 import { usePlatformStore } from "@/lib/store";
-import { MODULE_META, ModuleId, Question } from "@/lib/types";
+import { ModuleId, Question } from "@/lib/types";
+import { useT } from "@/lib/i18n";
 import { downloadJson, readJsonFile } from "@/lib/io";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QuestionEditor } from "@/components/teacher/question-editor";
 
 export default function QuestionsPage() {
+  const { t } = useT();
   const hydrated = usePlatformStore((s) => s.hydrated);
   const questions = usePlatformStore((s) => s.questions);
   const addQuestion = usePlatformStore((s) => s.addQuestion);
@@ -73,12 +76,12 @@ export default function QuestionsPage() {
       const data = await readJsonFile<Question[]>(file);
       if (Array.isArray(data)) {
         importQuestions(data, "merge");
-        alert(`Imported ${data.length} questions.`);
+        alert(t("qb.imported", { n: data.length }));
       } else {
-        alert("Invalid file: expected a JSON array of questions.");
+        alert(t("qb.invalidFile"));
       }
     } catch {
-      alert("Could not parse the file. Make sure it's valid JSON.");
+      alert(t("qb.parseError"));
     }
   };
 
@@ -88,9 +91,9 @@ export default function QuestionsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Question Bank</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("qb.title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {questions.length} questions · create, edit, import & export.
+            {t("qb.subtitle", { n: questions.length })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -106,27 +109,26 @@ export default function QuestionsPage() {
             }}
           />
           <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-            <Upload className="size-4" /> Import
+            <Upload className="size-4" /> {t("common.import")}
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={() => downloadJson("lumina-questions.json", questions)}
           >
-            <Download className="size-4" /> Export
+            <Download className="size-4" /> {t("common.export")}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
-              if (confirm("Reset the question bank to the built-in defaults?"))
-                resetQuestions();
+              if (confirm(t("qb.confirmReset"))) resetQuestions();
             }}
           >
-            <RotateCcw className="size-4" /> Reset
+            <RotateCcw className="size-4" /> {t("common.reset")}
           </Button>
           <Button size="sm" onClick={openNew}>
-            <Plus className="size-4" /> New
+            <Plus className="size-4" /> {t("common.new")}
           </Button>
         </div>
       </div>
@@ -136,7 +138,7 @@ export default function QuestionsPage() {
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="Search prompt, category, tags…"
+            placeholder={t("qb.searchPh")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -146,48 +148,58 @@ export default function QuestionsPage() {
           value={moduleFilter}
           onChange={(e) => setModuleFilter(e.target.value as ModuleId | "all")}
         >
-          <option value="all">All modules</option>
-          <option value="context">Context</option>
-          <option value="instructions">Instructions</option>
-          <option value="focus">Focus</option>
+          <option value="all">{t("common.allModules")}</option>
+          <option value="context">{t("module.context.short")}</option>
+          <option value="instructions">{t("module.instructions.short")}</option>
         </Select>
         <Select
           className="sm:w-40"
           value={diffFilter}
           onChange={(e) => setDiffFilter(e.target.value)}
         >
-          <option value="all">All levels</option>
-          <option value="easy">Easy</option>
-          <option value="medium">Medium</option>
-          <option value="hard">Hard</option>
-          <option value="expert">Expert</option>
+          <option value="all">{t("common.allLevels")}</option>
+          <option value="easy">{t("diff.easy")}</option>
+          <option value="medium">{t("diff.medium")}</option>
+          <option value="hard">{t("diff.hard")}</option>
+          <option value="expert">{t("diff.expert")}</option>
         </Select>
       </div>
 
       {filtered.length ? (
-        <div className="grid gap-3">
+        <motion.div layout className="grid gap-3">
+          <AnimatePresence mode="popLayout">
           {filtered.map((q) => (
-            <Card key={q.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+            <motion.div
+              key={q.id}
+              layout
+              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.25 } }}
+              transition={{ type: "spring", stiffness: 420, damping: 26 }}
+            >
+            <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                  <Badge variant="default">{MODULE_META[q.module].short}</Badge>
-                  <Badge variant="secondary">{q.difficulty}</Badge>
+                  <Badge variant="default">{t(`module.${q.module}.short`)}</Badge>
+                  <Badge variant="secondary">{t(`diff.${q.difficulty}`)}</Badge>
                   <Badge variant="outline">{q.category}</Badge>
-                  <span className="text-xs text-muted-foreground">{q.points} pts</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("qb.pts", { n: q.points })}
+                  </span>
                 </div>
                 <p className="line-clamp-2 whitespace-pre-wrap text-sm font-medium">
                   {q.prompt}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" size="icon" onClick={() => openEdit(q)} aria-label="Edit">
+                <Button variant="ghost" size="icon" onClick={() => openEdit(q)} aria-label={t("qb.edit")}>
                   <Pencil className="size-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => duplicateQuestion(q.id)}
-                  aria-label="Duplicate"
+                  aria-label={t("qb.duplicate")}
                 >
                   <Copy className="size-4" />
                 </Button>
@@ -195,24 +207,26 @@ export default function QuestionsPage() {
                   variant="ghost"
                   size="icon"
                   onClick={() => {
-                    if (confirm("Delete this question?")) deleteQuestion(q.id);
+                    if (confirm(t("qb.confirmDelete"))) deleteQuestion(q.id);
                   }}
-                  aria-label="Delete"
+                  aria-label={t("qb.delete")}
                 >
                   <Trash2 className="size-4 text-destructive" />
                 </Button>
               </div>
             </Card>
+            </motion.div>
           ))}
-        </div>
+          </AnimatePresence>
+        </motion.div>
       ) : (
         <EmptyState
-          icon={ListChecks}
-          title="No matching questions"
-          description="Try a different search or filter, or create a new question."
+          icon={Scroll}
+          title={t("qb.noneTitle")}
+          description={t("qb.noneDesc")}
           action={
             <Button onClick={openNew}>
-              <Plus className="size-4" /> New question
+              <Plus className="size-4" /> {t("qb.newQuestion")}
             </Button>
           }
         />

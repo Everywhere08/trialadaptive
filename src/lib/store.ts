@@ -140,13 +140,23 @@ export const usePlatformStore = create<PlatformState>()(
     {
       name: "adaptive-learning-store",
       // Bump when the seed template changes so existing devices pick it up.
-      version: 2,
+      // v8: Instructions module replaced with instruction-following minigames.
+      // v9: removed Simon Commands & Stop & Go games; added Speed Maximus video
+      //     questions; Context capped at 5. Re-seed so old devices refresh.
+      // v10: removed the "smartphone" Focus question; video repositioned after
+      //     the reading. Re-seed so old devices refresh.
+      version: 10,
       migrate: (persisted, fromVersion) => {
         const state = persisted as Partial<PlatformState> | undefined;
-        // Refresh the question bank to the latest template on upgrade,
-        // while preserving students, results, and any in-progress attempt.
-        if (fromVersion < 2 && state) {
-          return { ...state, questions: SEED_QUESTIONS } as PlatformState;
+        // Any device below the current seed version gets the fresh question
+        // bank (and any stale in-progress assessment cleared so it can't replay
+        // a deleted question).
+        if (fromVersion < 10 && state) {
+          return {
+            ...state,
+            questions: SEED_QUESTIONS,
+            progress: null,
+          } as PlatformState;
         }
         return state as PlatformState;
       },

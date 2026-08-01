@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Download, FileText, Search } from "lucide-react";
 import { usePlatformStore } from "@/lib/store";
+import { useT } from "@/lib/i18n";
 import { formatDate, formatDuration } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,11 +13,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Stagger, StaggerItem } from "@/components/motion";
 import { downloadJson } from "@/lib/io";
 
 type SortKey = "recent" | "scoreDesc" | "scoreAsc" | "fastest" | "slowest";
 
 export default function ResultsListPage() {
+  const { t, tk } = useT();
   const hydrated = usePlatformStore((s) => s.hydrated);
   const results = usePlatformStore((s) => s.results);
   const [query, setQuery] = useState("");
@@ -49,9 +52,9 @@ export default function ResultsListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Results</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("res.title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {results.length} completed assessments.
+            {t("res.subtitle", { n: results.length })}
           </p>
         </div>
         <Button
@@ -59,7 +62,7 @@ export default function ResultsListPage() {
           onClick={() => downloadJson("lumina-results.json", results)}
           disabled={!results.length}
         >
-          <Download className="size-4" /> Export JSON
+          <Download className="size-4" /> {t("res.exportJson")}
         </Button>
       </div>
 
@@ -68,7 +71,7 @@ export default function ResultsListPage() {
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
-            placeholder="Search students…"
+            placeholder={t("res.searchStudents")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -78,49 +81,51 @@ export default function ResultsListPage() {
           value={sort}
           onChange={(e) => setSort(e.target.value as SortKey)}
         >
-          <option value="recent">Most recent</option>
-          <option value="scoreDesc">Highest score</option>
-          <option value="scoreAsc">Lowest score</option>
-          <option value="fastest">Fastest</option>
-          <option value="slowest">Slowest</option>
+          <option value="recent">{t("res.sortRecent")}</option>
+          <option value="scoreDesc">{t("res.sortHighest")}</option>
+          <option value="scoreAsc">{t("res.sortLowest")}</option>
+          <option value="fastest">{t("res.sortFastest")}</option>
+          <option value="slowest">{t("res.sortSlowest")}</option>
         </Select>
       </div>
 
       {rows.length ? (
-        <div className="grid gap-3">
+        <Stagger className="grid gap-3">
           {rows.map((r) => (
-            <Link key={r.id} href={`/teacher/results/${r.id}`}>
-              <Card className="flex items-center gap-4 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-semibold text-primary">
-                  {r.student.name.charAt(0).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{r.student.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {r.student.className} · {formatDate(r.completedAt)} ·{" "}
-                    {formatDuration(r.durationSeconds)}
-                  </p>
-                </div>
-                <div className="hidden gap-1.5 sm:flex">
-                  {r.learningStyles.slice(0, 2).map((s) => (
-                    <Badge key={s} variant="secondary">
-                      {s}
-                    </Badge>
-                  ))}
-                </div>
-                <Badge variant={r.overallScore >= 60 ? "accent" : "warning"}>
-                  {r.overallScore}%
-                </Badge>
-                <ArrowUpRight className="size-4 text-muted-foreground" />
-              </Card>
-            </Link>
+            <StaggerItem key={r.id} layout>
+              <Link href={`/teacher/results/${r.id}`}>
+                <Card className="group flex items-center gap-4 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-semibold text-primary transition-transform duration-300 group-hover:scale-110">
+                    {r.student.name.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{r.student.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {r.student.className} · {formatDate(r.completedAt)} ·{" "}
+                      {formatDuration(r.durationSeconds)}
+                    </p>
+                  </div>
+                  <div className="hidden gap-1.5 sm:flex">
+                    {r.learningStyles.slice(0, 2).map((s) => (
+                      <Badge key={s} variant="secondary">
+                        {tk("style", s)}
+                      </Badge>
+                    ))}
+                  </div>
+                  <Badge variant={r.overallScore >= 60 ? "accent" : "warning"}>
+                    {r.overallScore}%
+                  </Badge>
+                  <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </Card>
+              </Link>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       ) : (
         <EmptyState
           icon={FileText}
-          title="No results"
-          description="Completed assessments will show up here for review."
+          title={t("res.noneTitle")}
+          description={t("res.noneDesc")}
         />
       )}
     </div>

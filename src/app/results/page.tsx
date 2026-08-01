@@ -9,21 +9,34 @@ import { usePlatformStore } from "@/lib/store";
 import { AssessmentResult } from "@/lib/types";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageToggle } from "@/components/language-toggle";
+import { SoundToggle } from "@/components/sound-toggle";
+import { Mascot } from "@/components/mascot";
+import { Burst } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResultProfile } from "@/components/results/result-profile";
+import { useT } from "@/lib/i18n";
+import { playCue } from "@/lib/sfx";
 
 function ResultsInner() {
   const params = useSearchParams();
+  const { t } = useT();
   const hydrated = usePlatformStore((s) => s.hydrated);
   const results = usePlatformStore((s) => s.results);
   const [result, setResult] = useState<AssessmentResult | null>(null);
+  const [celebrate, setCelebrate] = useState(0);
 
   useEffect(() => {
     if (!hydrated) return;
     const id = params.get("id") ?? sessionStorage.getItem("lumina-last-result");
     const found = results.find((r) => r.id === id) ?? results[0] ?? null;
     setResult(found);
+    // A little fanfare when the score lands — bigger for a strong result.
+    if (found) {
+      playCue("win");
+      if (found.overallScore >= 70) setCelebrate((c) => c + 1);
+    }
   }, [hydrated, params, results]);
 
   if (!hydrated) {
@@ -44,12 +57,12 @@ function ResultsInner() {
         <div className="grid size-16 place-items-center rounded-2xl bg-secondary">
           <RotateCcw className="size-7 text-muted-foreground" />
         </div>
-        <h1 className="text-xl font-semibold">No result found</h1>
+        <h1 className="text-xl font-semibold">{t("results.noResult")}</h1>
         <p className="text-sm text-muted-foreground">
-          Complete an assessment to see your learning profile here.
+          {t("results.noResultSub")}
         </p>
         <Link href="/login">
-          <Button>Take the assessment</Button>
+          <Button>{t("results.takeAssessment")}</Button>
         </Link>
       </div>
     );
@@ -60,31 +73,36 @@ function ResultsInner() {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mb-8 no-print"
+        className="relative mb-8 flex items-start justify-between gap-4 no-print"
       >
-        <p className="text-sm font-medium text-accent">Assessment complete 🎉</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          Your learning profile
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          This shows <em>how</em> you learn best — not a pass or fail.
-        </p>
+        <div>
+          <p className="text-sm font-medium text-accent">{t("results.complete")}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            {t("results.title")}
+          </h1>
+          <p className="mt-2 text-muted-foreground">{t("results.subtitle")}</p>
+        </div>
+        {/* Otto celebrates a strong result; laurels burst around him */}
+        <div className="relative hidden shrink-0 sm:block">
+          <Burst trigger={celebrate} variant="laurel" count={20} spread={130} />
+          <Mascot mood={celebrate ? "cheer" : "happy"} size={92} />
+        </div>
       </motion.div>
 
       <ResultProfile result={result} />
 
       <div className="mt-8 flex flex-wrap gap-3 no-print">
         <Button variant="outline" onClick={() => window.print()}>
-          <Printer className="size-4" /> Print / save PDF
+          <Printer className="size-4" /> {t("results.print")}
         </Button>
         <Link href="/login">
           <Button variant="outline">
-            <RotateCcw className="size-4" /> Take again
+            <RotateCcw className="size-4" /> {t("results.takeAgain")}
           </Button>
         </Link>
         <Link href="/">
           <Button variant="ghost">
-            <Home className="size-4" /> Home
+            <Home className="size-4" /> {t("results.home")}
           </Button>
         </Link>
       </div>
@@ -98,7 +116,11 @@ export default function ResultsPage() {
       <header className="border-b border-border/50 bg-background/70 backdrop-blur-xl no-print">
         <div className="container flex h-16 items-center justify-between">
           <Brand />
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <LanguageToggle />
+            <SoundToggle />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <Suspense

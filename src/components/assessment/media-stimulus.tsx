@@ -1,7 +1,8 @@
 "use client";
 
 import { Question } from "@/lib/types";
-import { BookOpen, ImageIcon, Video } from "lucide-react";
+import { useT } from "@/lib/i18n";
+import { ImageIcon, Scroll, Video } from "lucide-react";
 
 /** Placeholder shown when a media slot exists but hasn't been filled in yet. */
 function MediaPlaceholder({
@@ -26,6 +27,7 @@ function MediaPlaceholder({
 
 /** Renders the optional stimulus (video / image / reading) above a question. */
 export function MediaStimulus({ question }: { question: Question }) {
+  const { t } = useT();
   const media = question.media;
   if (!media) return null;
 
@@ -51,16 +53,25 @@ export function MediaStimulus({ question }: { question: Question }) {
             loading="lazy"
           />
         </div>
-        {media.caption && (
-          <figcaption className="bg-card px-4 py-2 text-xs text-muted-foreground">
-            {media.caption}
-          </figcaption>
-        )}
+        <figcaption className="flex items-center justify-between gap-3 bg-card px-4 py-2 text-xs text-muted-foreground">
+          {media.caption && <span>{media.caption}</span>}
+          {/* Fallback in case the video can't be embedded (e.g. Shorts with
+              embedding disabled) — the card stays visible and playable. */}
+          <a
+            href={`https://www.youtube.com/watch?v=${media.src}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-auto inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+          >
+            <Video className="size-3.5" />
+            Watch on YouTube
+          </a>
+        </figcaption>
       </figure>
     );
   }
 
-  if (media.type === "image") {
+  if (media.type === "image" || media.type === "image+reading") {
     if (!media.src.trim()) {
       return (
         <MediaPlaceholder
@@ -71,20 +82,37 @@ export function MediaStimulus({ question }: { question: Question }) {
       );
     }
     return (
-      <figure className="mb-6 overflow-hidden rounded-2xl border border-border shadow-sm">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={media.src}
-          alt={media.caption ?? "Question image"}
-          className="max-h-80 w-full object-cover"
-          loading="lazy"
-        />
-        {media.caption && (
-          <figcaption className="bg-card px-4 py-2 text-xs text-muted-foreground">
-            {media.caption}
-          </figcaption>
+      <div className="mb-6 space-y-3">
+        <figure className="overflow-hidden rounded-2xl border border-border shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={media.src}
+            alt={media.caption ?? "Question image"}
+            className="max-h-52 w-full object-contain"
+            loading="lazy"
+          />
+          {media.caption && (
+            <figcaption className="bg-card px-4 py-2 text-xs text-muted-foreground">
+              {media.caption}
+            </figcaption>
+          )}
+        </figure>
+        {media.reading && (
+          <figure className="rounded-[1.5rem] border-2 border-[hsl(var(--primary))]/40 bg-[hsl(var(--primary))]/10 p-5 sm:p-6">
+            <figcaption className="mb-3 flex items-center gap-2 text-sm font-bold text-[hsl(var(--primary))]">
+              <span className="grid size-8 place-items-center rounded-xl bg-[hsl(var(--primary))]/20 text-lg">
+                📜
+              </span>
+              {t("media.readingLabel")}
+            </figcaption>
+            <div className="prose prose-sm max-w-none text-base leading-relaxed text-foreground/90">
+              {media.reading.split("\n").map((p, i) => (
+                <p key={i} className="mb-3 last:mb-0">{p}</p>
+              ))}
+            </div>
+          </figure>
         )}
-      </figure>
+      </div>
     );
   }
 
@@ -92,18 +120,21 @@ export function MediaStimulus({ question }: { question: Question }) {
   if (!media.src.trim()) {
     return (
       <MediaPlaceholder
-        icon={BookOpen}
+        icon={Scroll}
         label="Reading passage coming soon"
         hint="A teacher will add the explanation text for students to read here."
       />
     );
   }
   return (
-    <figure className="mb-6 rounded-2xl border border-border bg-secondary/40 p-5">
-      <figcaption className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <BookOpen className="size-4" /> Reading passage
+    <figure className="mb-6 rounded-[1.5rem] border-2 border-[hsl(var(--primary))]/40 bg-[hsl(var(--primary))]/10 p-5 sm:p-6">
+      <figcaption className="mb-3 flex items-center gap-2 text-sm font-bold text-[hsl(var(--primary))]">
+        <span className="grid size-8 place-items-center rounded-xl bg-[hsl(var(--primary))]/20 text-lg">
+          📜
+        </span>
+        {t("media.readingLabel")}
       </figcaption>
-      <div className="prose prose-sm max-w-none text-sm leading-relaxed text-foreground/90">
+      <div className="prose prose-sm max-w-none text-base leading-relaxed text-foreground/90">
         {media.src.split("\n").map((p, i) => (
           <p key={i} className="mb-3 last:mb-0">
             {p}

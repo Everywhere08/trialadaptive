@@ -4,65 +4,73 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%; /* #F8FAFC */
-    --foreground: 222 47% 11%;
+    --background: 78 22% 17%;  /* dark olive army green */
+    --foreground: 44 55% 87%;  /* warm cream */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card: 76 18% 21%;        /* slightly lighter olive */
+    --card-foreground: 44 50% 84%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover: 76 18% 21%;
+    --popover-foreground: 44 50% 84%;
 
-    --primary: 221 83% 53%; /* #2563EB */
-    --primary-foreground: 210 40% 98%;
+    --primary: 44 92% 52%;     /* bright roman gold */
+    --primary-foreground: 78 25% 10%;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 72 14% 28%;   /* mid olive */
+    --secondary-foreground: 44 45% 80%;
 
-    --accent: 142 71% 45%; /* #22C55E */
-    --accent-foreground: 210 40% 98%;
+    --accent: 38 70% 55%;      /* warm amber */
+    --accent-foreground: 78 25% 10%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 75 14% 25%;
+    --muted-foreground: 44 25% 62%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
+    --border: 74 14% 28%;
+    --input: 74 14% 25%;
+    --ring: 44 92% 52%;
 
-    --radius: 0.9rem;
+    --crimson: 0 65% 42%;
+    --senate: 275 40% 40%;
+    --marble: 44 50% 85%;
+
+    --radius: 1rem;
   }
 
   .dark {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 96%;
+    --background: 78 25% 11%;  /* deeper olive night */
+    --foreground: 44 58% 90%;  /* bright warm cream */
 
-    --card: 222 44% 11%;
-    --card-foreground: 210 40% 96%;
+    --card: 76 20% 15%;
+    --card-foreground: 44 52% 87%;
 
-    --popover: 222 44% 11%;
-    --popover-foreground: 210 40% 96%;
+    --popover: 76 20% 15%;
+    --popover-foreground: 44 52% 87%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
+    --primary: 44 92% 58%;     /* torchlight gold */
+    --primary-foreground: 78 25% 8%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 96%;
+    --secondary: 72 16% 22%;
+    --secondary-foreground: 44 45% 82%;
 
-    --accent: 142 71% 45%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 38 72% 60%;
+    --accent-foreground: 78 25% 8%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 75 16% 19%;
+    --muted-foreground: 44 28% 65%;
 
-    --destructive: 0 63% 45%;
-    --destructive-foreground: 210 40% 96%;
+    --destructive: 0 62% 54%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217 33% 20%;
-    --input: 217 33% 20%;
-    --ring: 217 91% 60%;
+    --border: 74 14% 22%;
+    --input: 74 14% 20%;
+    --ring: 44 92% 58%;
+
+    --crimson: 0 60% 52%;
+    --senate: 275 42% 58%;
+    --marble: 44 48% 82%;
   }
 }
 
@@ -72,11 +80,17 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
   }
+  /* Roman inscription-style display font for headings */
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+  }
   ::selection {
-    @apply bg-primary/20;
+    @apply bg-primary/25;
   }
 }
 
@@ -84,14 +98,68 @@
   .glass {
     @apply bg-card/70 backdrop-blur-xl border border-white/10;
   }
+  /* Gold → senate purple → legion crimson */
   .text-gradient {
-    @apply bg-gradient-to-br from-primary via-primary to-accent bg-clip-text text-transparent;
+    @apply bg-gradient-to-br from-[hsl(var(--primary))] via-[hsl(var(--senate))] to-[hsl(var(--crimson))] bg-clip-text text-transparent;
   }
+  /* Warm marble-tone radial background */
   .mesh-bg {
     background-image:
-      radial-gradient(at 20% 20%, hsl(var(--primary) / 0.14) 0px, transparent 50%),
-      radial-gradient(at 80% 0%, hsl(var(--accent) / 0.1) 0px, transparent 50%),
-      radial-gradient(at 80% 90%, hsl(var(--primary) / 0.1) 0px, transparent 50%);
+      radial-gradient(at 12% 18%, hsl(var(--primary) / 0.15) 0px, transparent 45%),
+      radial-gradient(at 88% 8%, hsl(var(--crimson) / 0.12) 0px, transparent 45%),
+      radial-gradient(at 78% 88%, hsl(var(--senate) / 0.12) 0px, transparent 45%),
+      radial-gradient(at 8% 92%, hsl(var(--accent) / 0.12) 0px, transparent 45%);
+  }
+  /* Roman gold drop shadow */
+  .shadow-fun {
+    box-shadow: 0 8px 0 -2px hsl(var(--primary) / 0.30);
+  }
+  /* Carved-stone card border effect */
+  .card-sticker {
+    box-shadow:
+      0 10px 0 -4px hsl(var(--primary) / 0.20),
+      0 18px 32px -14px hsl(var(--primary) / 0.35);
+  }
+  /* Mosaic tile texture */
+  .dots {
+    background-image: radial-gradient(
+      hsl(var(--primary) / 0.12) 1.6px,
+      transparent 1.7px
+    );
+    background-size: 22px 22px;
+  }
+  /* Roman diamond mosaic background */
+  .mosaic-bg {
+    background-image:
+      repeating-linear-gradient(
+        45deg,
+        hsl(var(--primary) / 0.05) 0px,
+        hsl(var(--primary) / 0.05) 1px,
+        transparent 1px,
+        transparent 20px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        hsl(var(--primary) / 0.05) 0px,
+        hsl(var(--primary) / 0.05) 1px,
+        transparent 1px,
+        transparent 20px
+      );
+  }
+  /* Springy hover: lift + tiny tilt */
+  .hover-pop {
+    @apply transition-transform duration-200;
+  }
+  .hover-pop:hover {
+    transform: translateY(-3px) rotate(-1deg) scale(1.02);
+  }
+  /* Gold underline accent under headings */
+  .underline-fun {
+    text-decoration-line: underline;
+    text-decoration-color: hsl(var(--primary));
+    text-decoration-thickness: 5px;
+    text-underline-offset: 6px;
+    text-decoration-skip-ink: none;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -102,7 +170,7 @@
   }
 }
 
-/* Premium loading shimmer */
+/* Marble shimmer effect */
 .shimmer {
   position: relative;
   overflow: hidden;
@@ -125,11 +193,102 @@ html {
   scroll-behavior: smooth;
 }
 
+/* ── Card fan carousel ── */
+.fan-layout {
+  position: relative;
+  height: 24rem;
+}
+@media (min-width: 640px) {
+  .fan-layout {
+    height: 28rem;
+  }
+}
+@media (min-width: 1024px) {
+  .fan-layout {
+    height: 32rem;
+  }
+}
+
+.fan-card {
+  position: absolute;
+  inset: 0;
+  margin: auto; /* centers a fixed-size box without using transform (GSAP owns transform) */
+  width: 12rem;
+  height: 17rem;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  cursor: pointer;
+  will-change: transform;
+  box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.35);
+  border: 3px solid hsl(var(--card));
+}
+@media (min-width: 640px) {
+  .fan-card {
+    width: 13rem;
+    height: 19rem;
+  }
+}
+@media (min-width: 1024px) {
+  .fan-card {
+    width: 15rem;
+    height: 21rem;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
   body {
     background: white;
+  }
+}
+
+/* ── Playful motion helpers (see src/components/motion/*) ── */
+
+/* Diagonal glare that sweeps across a card on hover. Pair with `group`. */
+.glare-sweep {
+  position: relative;
+  overflow: hidden;
+}
+.glare-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(0 0% 100% / 0.25),
+    transparent
+  );
+  pointer-events: none;
+}
+.group:hover .glare-sweep::after,
+.glare-sweep:hover::after {
+  animation: shine-sweep 1.1s ease-in-out;
+}
+
+/* Tap squash — add on :active for tactile press without JS. */
+.tap-jelly:active {
+  animation: jelly 0.4s ease-in-out;
+}
+
+/*
+ * Global reduced-motion guard. The JS primitives already branch on
+ * `useReducedMotion`, but this neutralizes CSS keyframe animations and the
+ * hover flourishes too, so "reduce motion" users get a calm site.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hover-pop:hover {
+    transform: none;
   }
 }

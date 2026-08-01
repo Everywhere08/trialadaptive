@@ -10,6 +10,7 @@ import {
   QuestionKind,
 } from "@/lib/types";
 import { uid } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,26 +19,9 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 
-const KIND_BY_MODULE: Record<ModuleId, { value: QuestionKind; label: string }[]> = {
-  context: [
-    { value: "multipleChoice", label: "Multiple choice" },
-    { value: "trueFalse", label: "True / False" },
-    { value: "shortAnswer", label: "Short answer (keyword-scored)" },
-    { value: "ordering", label: "Ordering" },
-    { value: "matching", label: "Matching" },
-  ],
-  instructions: [
-    { value: "chooseOutput", label: "Choose output" },
-    { value: "fixSyntax", label: "Fix syntax" },
-    { value: "arrangeCode", label: "Arrange code" },
-    { value: "blockCoding", label: "Block coding (kids)" },
-  ],
-  focus: [
-    { value: "patternRecognition", label: "Pattern recognition" },
-    { value: "oddOneOut", label: "Odd one out" },
-    { value: "memorySequence", label: "Memory sequence" },
-    { value: "visualSearch", label: "Visual search" },
-  ],
+const KIND_BY_MODULE: Record<ModuleId, QuestionKind[]> = {
+  context: ["multipleChoice", "trueFalse", "shortAnswer", "ordering", "matching"],
+  instructions: ["chooseOutput", "fixSyntax", "arrangeCode", "blockCoding"],
 };
 
 const ALL_DIMENSIONS = Object.keys(DIMENSION_LABELS) as Dimension[];
@@ -71,6 +55,7 @@ export function QuestionEditor({
   initial: Question | null;
   onSave: (q: Question) => void;
 }) {
+  const { t } = useT();
   const [draft, setDraft] = useState<Question>(emptyQuestion());
 
   useEffect(() => {
@@ -111,94 +96,93 @@ export function QuestionEditor({
     <Modal
       open={open}
       onClose={onClose}
-      title={initial ? "Edit question" : "New question"}
+      title={initial ? t("qed.editTitle") : t("qed.newTitle")}
       className="max-w-2xl"
     >
       <div className="space-y-5">
         {/* Meta row */}
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label>Module</Label>
+            <Label>{t("qed.module")}</Label>
             <Select
               value={draft.module}
               onChange={(e) => {
                 const mod = e.target.value as ModuleId;
                 set("module", mod);
-                set("kind", KIND_BY_MODULE[mod][0].value);
+                set("kind", KIND_BY_MODULE[mod][0]);
               }}
             >
-              <option value="context">Context</option>
-              <option value="instructions">Instructions</option>
-              <option value="focus">Focus</option>
+              <option value="context">{t("module.context.short")}</option>
+              <option value="instructions">{t("module.instructions.short")}</option>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Type</Label>
+            <Label>{t("qed.type")}</Label>
             <Select
               value={draft.kind}
               onChange={(e) => set("kind", e.target.value as QuestionKind)}
             >
               {KIND_BY_MODULE[draft.module].map((k) => (
-                <option key={k.value} value={k.value}>
-                  {k.label}
+                <option key={k} value={k}>
+                  {t(`qed.kind.${k}`)}
                 </option>
               ))}
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Difficulty</Label>
+            <Label>{t("qed.difficulty")}</Label>
             <Select
               value={draft.difficulty}
               onChange={(e) => set("difficulty", e.target.value as Difficulty)}
             >
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
-              <option value="expert">Expert</option>
+              <option value="easy">{t("diff.easy")}</option>
+              <option value="medium">{t("diff.medium")}</option>
+              <option value="hard">{t("diff.hard")}</option>
+              <option value="expert">{t("diff.expert")}</option>
             </Select>
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <Label>Prompt</Label>
+          <Label>{t("qed.prompt")}</Label>
           <Textarea
             value={draft.prompt}
             onChange={(e) => set("prompt", e.target.value)}
-            placeholder="The question text (code allowed, newlines preserved)…"
+            placeholder={t("qed.promptPh")}
           />
         </div>
 
         {/* Media */}
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label>Media type</Label>
+            <Label>{t("qed.mediaType")}</Label>
             <Select
               value={draft.media?.type ?? ""}
               onChange={(e) => {
-                const t = e.target.value;
-                if (!t) set("media", undefined);
+                const val = e.target.value;
+                if (!val) set("media", undefined);
                 else
                   set("media", {
-                    type: t as "youtube" | "image" | "reading",
+                    type: val as "youtube" | "image" | "reading",
                     src: draft.media?.src ?? "",
                     caption: draft.media?.caption,
                   });
               }}
             >
-              <option value="">None</option>
-              <option value="youtube">YouTube ID</option>
-              <option value="image">Image URL</option>
-              <option value="reading">Reading passage</option>
+              <option value="">{t("qed.mediaNone")}</option>
+              <option value="youtube">{t("qed.mediaYoutube")}</option>
+              <option value="image">{t("qed.mediaImage")}</option>
+              <option value="reading">{t("qed.mediaReading")}</option>
             </Select>
           </div>
           {draft.media && (
             <div className="space-y-1.5 sm:col-span-2">
               <Label>
                 {draft.media.type === "youtube"
-                  ? "YouTube video ID"
+                  ? t("qed.ytId")
                   : draft.media.type === "image"
-                    ? "Image URL"
-                    : "Passage text"}
+                    ? t("qed.imgUrl")
+                    : t("qed.passageText")}
               </Label>
               <Input
                 value={draft.media.src}
@@ -216,7 +200,7 @@ export function QuestionEditor({
         {/* Choices */}
         {choiceKind && (
           <div className="space-y-2">
-            <Label>Choices (mark the correct one)</Label>
+            <Label>{t("qed.choices")}</Label>
             {(draft.choices ?? []).map((c, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input
@@ -233,7 +217,7 @@ export function QuestionEditor({
                     next[i] = e.target.value;
                     set("choices", next);
                   }}
-                  placeholder={`Choice ${i + 1}`}
+                  placeholder={t("qed.choiceN", { n: i + 1 })}
                 />
                 <Button
                   variant="ghost"
@@ -253,7 +237,7 @@ export function QuestionEditor({
               size="sm"
               onClick={() => set("choices", [...(draft.choices ?? []), ""])}
             >
-              + Add choice
+              {t("qed.addChoice")}
             </Button>
           </div>
         )}
@@ -261,7 +245,7 @@ export function QuestionEditor({
         {/* Sequence */}
         {seqKind && (
           <div className="space-y-1.5">
-            <Label>Items in CORRECT order (one per line)</Label>
+            <Label>{t("qed.seqOrder")}</Label>
             <Textarea
               value={toText(draft.sequence)}
               onChange={(e) => set("sequence", lines(e.target.value))}
@@ -273,7 +257,7 @@ export function QuestionEditor({
         {/* Matching */}
         {isMatching && (
           <div className="space-y-1.5">
-            <Label>Pairs — one per line as "left | right"</Label>
+            <Label>{t("qed.pairs")}</Label>
             <Textarea
               value={(draft.pairs ?? []).map((p) => `${p.left} | ${p.right}`).join("\n")}
               onChange={(e) =>
@@ -293,7 +277,7 @@ export function QuestionEditor({
         {isShort && (
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Ideal answer</Label>
+              <Label>{t("qed.idealAnswer")}</Label>
               <Textarea
                 value={draft.idealAnswer ?? ""}
                 onChange={(e) => set("idealAnswer", e.target.value)}
@@ -301,14 +285,14 @@ export function QuestionEditor({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Keywords (one per line)</Label>
+                <Label>{t("qed.keywords")}</Label>
                 <Textarea
                   value={toText(draft.keywords)}
                   onChange={(e) => set("keywords", lines(e.target.value))}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Alt. keywords (one per line)</Label>
+                <Label>{t("qed.altKeywords")}</Label>
                 <Textarea
                   value={toText(draft.altKeywords)}
                   onChange={(e) => set("altKeywords", lines(e.target.value))}
@@ -321,7 +305,7 @@ export function QuestionEditor({
         {/* Activity (advanced JSON) */}
         {isActivity && (
           <div className="space-y-1.5">
-            <Label>Activity payload (JSON)</Label>
+            <Label>{t("qed.activityJson")}</Label>
             <Textarea
               value={JSON.stringify(draft.activity ?? {}, null, 2)}
               onChange={(e) => {
@@ -342,14 +326,14 @@ export function QuestionEditor({
         {/* Common fields */}
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label>Category</Label>
+            <Label>{t("qed.category")}</Label>
             <Input
               value={draft.category}
               onChange={(e) => set("category", e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Points</Label>
+            <Label>{t("qed.points")}</Label>
             <Input
               type="number"
               value={draft.points}
@@ -357,20 +341,20 @@ export function QuestionEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Time limit (s)</Label>
+            <Label>{t("qed.timeLimit")}</Label>
             <Input
               type="number"
               value={draft.timeLimit ?? ""}
               onChange={(e) =>
                 set("timeLimit", e.target.value ? Number(e.target.value) : undefined)
               }
-              placeholder="none"
+              placeholder={t("qed.timeNone")}
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <Label>Tags (comma separated)</Label>
+          <Label>{t("qed.tags")}</Label>
           <Input
             value={draft.tags.join(", ")}
             onChange={(e) =>
@@ -386,7 +370,7 @@ export function QuestionEditor({
         </div>
 
         <div className="space-y-1.5">
-          <Label>Explanation</Label>
+          <Label>{t("qed.explanation")}</Label>
           <Textarea
             value={draft.explanation ?? ""}
             onChange={(e) => set("explanation", e.target.value)}
@@ -395,7 +379,7 @@ export function QuestionEditor({
 
         {/* Dimensions */}
         <div className="space-y-2">
-          <Label>Cognitive dimensions measured</Label>
+          <Label>{t("qed.dimensions")}</Label>
           <div className="flex flex-wrap gap-2">
             {ALL_DIMENSIONS.map((d) => {
               const active = draft.dimensions.includes(d);
@@ -407,7 +391,7 @@ export function QuestionEditor({
                   className="focus:outline-none"
                 >
                   <Badge variant={active ? "default" : "outline"}>
-                    {DIMENSION_LABELS[d]}
+                    {t(`dim.${d}`)}
                   </Badge>
                 </button>
               );
@@ -417,10 +401,10 @@ export function QuestionEditor({
 
         <div className="flex justify-end gap-2 border-t border-border pt-4">
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={save} disabled={!draft.prompt.trim()}>
-            Save question
+            {t("qed.saveQuestion")}
           </Button>
         </div>
       </div>

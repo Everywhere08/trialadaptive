@@ -4,18 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertTriangle,
   ArrowRight,
   Maximize,
   Minimize,
-  Timer,
+  Hourglass,
   X,
 } from "lucide-react";
 import {
   AnswerRecord,
   AnswerValue,
   Difficulty,
-  MODULE_META,
   ModuleId,
   Question,
   Student,
@@ -24,29 +22,49 @@ import { nextDifficulty, pickQuestion } from "@/lib/adaptive";
 import { gradeAnswer } from "@/lib/scoring";
 import { buildResult } from "@/lib/result";
 import { usePlatformStore } from "@/lib/store";
+import { useT, useLang, localizeQuestion } from "@/lib/i18n";
 import { cn, formatDuration, uid } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageToggle } from "@/components/language-toggle";
 import { QuestionRenderer, hasAnswer } from "@/components/assessment/renderers";
 import { MediaStimulus } from "@/components/assessment/media-stimulus";
 import { Celebration } from "@/components/assessment/celebration";
 import { Modal } from "@/components/ui/modal";
+import { Burst } from "@/components/motion";
+import { Mascot, type MascotMood } from "@/components/mascot";
+import { playCue } from "@/lib/sfx";
 
-const MODULE_ORDER: ModuleId[] = ["context", "instructions", "focus"];
+const MODULE_ORDER: ModuleId[] = ["context", "instructions"];
 const PER_MODULE = 4;
+/** Cap on Context questions served, even though it plays in authored order. */
+const CONTEXT_LIMIT = 5;
 const START_DIFFICULTY: Difficulty = "medium";
 
-const DIFFICULTY_LABEL: Record<Difficulty, string> = {
-  easy: "Easy",
-  medium: "Medium",
-  hard: "Hard",
-  expert: "Expert",
+/**
+ * Modules that play their questions in a fixed, authored order (no adaptive
+ * shuffle). The Context module is a guided warm-up — story → video → reading —
+ * and always runs in the same sequence, serving every question it contains.
+ */
+const ORDERED_MODULES: ModuleId[] = ["context"];
+
+/** A friendly mascot per module so kids always know which "game" they're in.
+ *  Value starting with "/" is treated as an image path; otherwise emoji. */
+const MODULE_MASCOT: Record<ModuleId, string> = {
+  context: "/coliseum.png",
+  instructions: "📜",
 };
+
+/** Cheerful little cheer-lines shuffled onto each question card. */
+const CHEERS = ["🦅", "🌿", "⚡", "🏺", "⚔️", "🏛️"];
 
 export default function AssessmentPage() {
   const router = useRouter();
+  const { t } = useT();
+  const lang = useLang();
   const questions = usePlatformStore((s) => s.questions);
   const hydrated = usePlatformStore((s) => s.hydrated);
   const progress = usePlatformStore((s) => s.progress);
@@ -64,7 +82,6 @@ export default function AssessmentPage() {
   const [difficulties, setDifficulties] = useState<Record<ModuleId, Difficulty>>({
     context: START_DIFFICULTY,
     instructions: START_DIFFICULTY,
-    focus: START_DIFFICULTY,
   });
   const [current, setCurrent] = useState<Question | null>(null);
   const [value, setValue] = useState<AnswerValue | undefined>(undefined);
@@ -76,6 +93,14 @@ export default function AssessmentPage() {
   const [fullscreen, setFullscreen] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
+  /* Otto's live reaction: "thinks" during a question, cheers/encourages on
+   * submit. Feedback is always kind — a miss gets an encouraging nudge, never a
+   * scolding — so it stays playful without discouraging kids mid-assessment. */
+  const [mascotMood, setMascotMood] = useState<MascotMood>("think");
+  const [mascotSay, setMascotSay] = useState<string | undefined>(undefined);
+  const [rewardKey, setRewardKey] = useState(0);
+  const mascotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const startedAtRef = useRef<string>(new Date().toISOString());
   const questionStartRef = useRef<number>(Date.now());
   const finishedRef = useRef(false);
@@ -83,7 +108,34 @@ export default function AssessmentPage() {
   const activeModule = MODULE_ORDER[moduleIndex];
   const answeredInModule = answers.filter((a) => a.module === activeModule).length;
   const totalAnswered = answers.length;
-  const overallProgress = (totalAnswered / (PER_MODULE * MODULE_ORDER.length)) * 100;
+
+  /**
+   * How many questions each module serves. Context plays in authored order but
+   * is capped at CONTEXT_LIMIT; adaptive modules serve a fixed count.
+   */
+  const moduleCounts = useMemo(() => {
+    const availableIn = (m: ModuleId) =>
+      questions.filter(
+        (q) => q.module === m && (!q.modes || q.modes.includes(mode)),
+      ).length;
+    const contextCount = availableIn("context") || PER_MODULE;
+    // Instructions plays every available minigame for the mode (capped at
+    // PER_MODULE), so removing games shrinks the module instead of leaving
+    // empty progress dots.
+    const instructionsCount = Math.min(
+      availableIn("instructions") || PER_MODULE,
+      PER_MODULE,
+    );
+    return {
+      context: Math.min(contextCount, CONTEXT_LIMIT),
+      instructions: instructionsCount,
+    } as Record<ModuleId, number>;
+  }, [questions, mode]);
+  const totalQuestions = useMemo(
+    () => MODULE_ORDER.reduce((sum, m) => sum + moduleCounts[m], 0),
+    [moduleCounts],
+  );
+  const overallProgress = (totalAnswered / totalQuestions) * 100;
 
   /* ── Bootstrap: load identity, offer resume ── */
   useEffect(() => {
@@ -107,15 +159,25 @@ export default function AssessmentPage() {
     if (progress && progress.student.studentId === stu.studentId) {
       setShowResume(true);
     } else {
-      setReady(true);
+      // First-time attempt: pick the first question and begin immediately.
+      startFresh();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
 
   const pickFor = useCallback(
-    (mod: ModuleId, diff: Difficulty, served: string[]) =>
-      pickQuestion(questions, mod, diff, served, mode),
-    [questions, mode],
+    (mod: ModuleId, diff: Difficulty, served: string[]) => {
+      const q = pickQuestion(
+        questions,
+        mod,
+        diff,
+        served,
+        mode,
+        ORDERED_MODULES.includes(mod),
+      );
+      return q ? localizeQuestion(q, lang) : null;
+    },
+    [questions, mode, lang],
   );
 
   /* ── Start fresh ── */
@@ -127,7 +189,6 @@ export default function AssessmentPage() {
     setDifficulties({
       context: START_DIFFICULTY,
       instructions: START_DIFFICULTY,
-      focus: START_DIFFICULTY,
     });
     setCurrent(first);
     setValue(undefined);
@@ -162,7 +223,36 @@ export default function AssessmentPage() {
     }
     questionStartRef.current = Date.now();
     setTimeLeft(current.timeLimit ?? null);
+    // Fresh question → Otto goes back to thinking, clears any speech bubble.
+    setMascotMood("think");
+    setMascotSay(undefined);
   }, [current]);
+
+  /* Fire Otto's encouraging reaction + a themed reward burst on each answer. */
+  const reactToAnswer = useCallback(
+    (correct: boolean) => {
+      if (mascotTimer.current) clearTimeout(mascotTimer.current);
+      setRewardKey((k) => k + 1);
+      if (correct) {
+        setMascotMood("cheer");
+        setMascotSay(t("asm.fbYay"));
+        playCue("correct");
+      } else {
+        setMascotMood("oops");
+        setMascotSay(t("asm.fbTry"));
+        playCue("pop");
+      }
+      mascotTimer.current = setTimeout(() => {
+        setMascotMood("idle");
+        setMascotSay(undefined);
+      }, 1600);
+    },
+    [t],
+  );
+
+  useEffect(() => () => {
+    if (mascotTimer.current) clearTimeout(mascotTimer.current);
+  }, []);
 
   /* ── Countdown ── */
   useEffect(() => {
@@ -211,6 +301,7 @@ export default function AssessmentPage() {
       setPhase("celebrating");
       setCurrent(null);
       setTimeLeft(null);
+      playCue("win");
       setTimeout(() => {
         const mod = MODULE_ORDER[nextIndex];
         const served = nextAnswers.map((a) => a.questionId);
@@ -234,6 +325,9 @@ export default function AssessmentPage() {
       const effectiveValue: AnswerValue = answered ? (value as AnswerValue) : "";
       const { score, correct } = gradeAnswer(current, effectiveValue);
       const timeSpent = Math.round((Date.now() - questionStartRef.current) / 1000);
+
+      // Playful, always-kind feedback (a burst + Otto reaction + sound cue).
+      reactToAnswer(correct);
 
       const record: AnswerRecord = {
         questionId: current.id,
@@ -274,12 +368,13 @@ export default function AssessmentPage() {
         mode,
       });
 
+      const moduleCap = moduleCounts[activeModule];
       const nextQ =
-        answeredCount < PER_MODULE
+        answeredCount < moduleCap
           ? pickFor(activeModule, newDiff, served)
           : null;
 
-      if (answeredCount >= PER_MODULE || !nextQ) {
+      if (answeredCount >= moduleCap || !nextQ) {
         advanceToNextModule(nextAnswers);
       } else {
         setCurrent(nextQ);
@@ -295,11 +390,13 @@ export default function AssessmentPage() {
       answers,
       difficulties,
       activeModule,
+      moduleCounts,
       moduleIndex,
       mode,
       setProgress,
       pickFor,
       advanceToNextModule,
+      reactToAnswer,
     ],
   );
 
@@ -341,7 +438,7 @@ export default function AssessmentPage() {
   };
 
   const quit = () => {
-    if (confirm("Leave the assessment? Your progress is saved and you can resume.")) {
+    if (confirm(t("asm.quitConfirm"))) {
       finishedRef.current = true;
       router.push("/login");
     }
@@ -352,64 +449,88 @@ export default function AssessmentPage() {
   /* ── Loading skeleton ── */
   if (!hydrated || (!ready && !showResume)) {
     return (
-      <div className="grid min-h-dvh place-items-center mesh-bg">
-        <div className="flex flex-col items-center gap-4">
-          <motion.span
-            className="size-12 rounded-2xl bg-gradient-to-br from-primary to-accent"
-            animate={{ rotate: 360, borderRadius: ["30%", "50%", "30%"] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-          />
-          <p className="text-sm text-muted-foreground">Preparing your assessment…</p>
+      <div className="mesh-bg grid min-h-dvh place-items-center bg-background">
+        <div className="flex flex-col items-center gap-6">
+          <motion.div
+            className="relative grid size-20 place-items-center overflow-hidden rounded-3xl shadow-[0_0_40px_hsl(var(--primary)/0.35)]"
+            style={{ background: "linear-gradient(135deg, hsl(44 50% 18%), hsl(44 70% 28%))" }}
+            animate={{ scale: [1, 1.08, 1], rotate: [0, 5, -5, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/coliseum.png" alt="coliseum" className="size-full object-cover" />
+          </motion.div>
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-base font-bold text-foreground">{t("asm.preparing")}</p>
+            <div className="flex gap-1.5">
+              {[0, 1, 2].map((i) => (
+                <motion.span
+                  key={i}
+                  className="size-2 rounded-full bg-primary/60"
+                  animate={{ opacity: [0.3, 1, 0.3] }}
+                  transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("min-h-dvh", fullscreen ? "bg-background" : "mesh-bg")}>
+    <div className="mesh-bg min-h-dvh bg-background">
       {/* Resume prompt */}
       <Modal
         open={showResume}
         onClose={() => {}}
-        title="Welcome back"
-        description="You have an unfinished assessment. Would you like to continue where you left off?"
+        title={t("asm.welcomeBack")}
+        description={t("asm.resumeDesc")}
       >
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={startFresh}>
-            Start over
+            {t("asm.startOver")}
           </Button>
-          <Button onClick={resume}>Resume</Button>
+          <Button onClick={resume}>{t("asm.resume")}</Button>
         </div>
       </Modal>
 
       {/* Top bar */}
-      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-xl no-print">
+      <header className="no-print sticky top-0 z-40 border-b border-border/30 bg-background/75 backdrop-blur-2xl">
+        {/* Gold progress stripe along the very top */}
+        <div
+          className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-primary/0 via-primary to-primary/0 transition-all duration-500"
+          style={{ width: `${overallProgress}%` }}
+        />
         <div className="container flex h-16 items-center justify-between gap-4">
           <Brand />
           <div className="flex min-w-0 flex-1 items-center gap-3 px-2">
             <Progress value={overallProgress} className="hidden flex-1 sm:block" />
-            <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
-              {totalAnswered}/{PER_MODULE * MODULE_ORDER.length}
+            <span className="hidden shrink-0 text-xs font-semibold tabular-nums text-muted-foreground sm:block">
+              {totalAnswered}/{totalQuestions}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {timeLeft !== null && (
               <Badge
                 variant={timeLeft <= 10 ? "destructive" : "secondary"}
-                className="gap-1 tabular-nums"
+                className="gap-1 tabular-nums font-bold"
               >
-                <Timer className="size-3" /> {formatDuration(timeLeft)}
+                <Hourglass className="size-3" /> {formatDuration(timeLeft)}
               </Badge>
             )}
+            <LanguageToggle />
+            <ThemeToggle />
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={toggleFullscreen}
-              aria-label="Toggle fullscreen"
+              aria-label={t("asm.fullscreen")}
+              className="rounded-xl"
             >
               {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
             </Button>
-            <Button variant="ghost" size="icon" onClick={quit} aria-label="Quit">
+            <Button variant="ghost" size="icon" onClick={quit} aria-label={t("asm.quit")} className="rounded-xl text-muted-foreground hover:text-destructive">
               <X className="size-4" />
             </Button>
           </div>
@@ -421,77 +542,161 @@ export default function AssessmentPage() {
           {phase === "celebrating" ? (
             <motion.div
               key="celebrate"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.35 }}
             >
               <Celebration
-                title={`${MODULE_META[activeModule].title} complete!`}
-                subtitle="Nice work — loading the next module…"
+                title={t("asm.moduleComplete", { module: t(`module.${activeModule}.title`) })}
+                subtitle={t("asm.moduleCompleteSub")}
               />
             </motion.div>
           ) : current ? (
             <motion.div
               key={current.id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 28 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                <Badge variant="default">{MODULE_META[activeModule].short}</Badge>
-                <Badge variant="secondary">{DIFFICULTY_LABEL[current.difficulty]}</Badge>
-                <Badge variant="outline">{current.category}</Badge>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  Question {answeredInModule + 1} of {PER_MODULE}
-                </span>
+              {/* ── Module status strip ── */}
+              <div className="mb-5 flex items-center gap-4 rounded-2xl border border-primary/20 bg-card/80 px-5 py-4 shadow-[0_4px_24px_-6px_hsl(var(--primary)/0.18)] backdrop-blur-sm">
+                {/* Mascot icon */}
+                <motion.span
+                  key={activeModule}
+                  initial={{ scale: 0, rotate: -20 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                  className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl shadow-[0_6px_18px_-4px_hsl(var(--primary)/0.45)]"
+                  style={{ background: "linear-gradient(145deg, hsl(44 55% 18%), hsl(44 72% 30%))" }}
+                >
+                  {MODULE_MASCOT[activeModule].startsWith("/") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={MODULE_MASCOT[activeModule]}
+                      alt={activeModule}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-3xl">{MODULE_MASCOT[activeModule]}</span>
+                  )}
+                </motion.span>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-primary/60">
+                    {t(`module.${activeModule}.short`)}
+                  </p>
+                  <p className="text-lg font-extrabold leading-tight text-foreground">
+                    {t(`module.${activeModule}.title`)}
+                  </p>
+                </div>
+
+                {/* Progress dots */}
+                <div
+                  className="flex items-center gap-1.5"
+                  aria-label={t("asm.question", { n: answeredInModule + 1, total: moduleCounts[activeModule] })}
+                >
+                  {Array.from({ length: moduleCounts[activeModule] }).map((_, i) => (
+                    <motion.span
+                      key={i}
+                      layout
+                      className={cn(
+                        "rounded-full transition-all duration-300",
+                        i < answeredInModule
+                          ? "size-3 bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.7)]"
+                          : i === answeredInModule
+                            ? "h-3 w-8 bg-primary/50"
+                            : "size-3 bg-border/50",
+                      )}
+                    />
+                  ))}
+                </div>
               </div>
 
-              <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
-                <MediaStimulus question={current} />
-                <h1 className="mb-6 whitespace-pre-wrap text-lg font-semibold leading-relaxed tracking-tight sm:text-xl">
-                  {current.prompt}
-                </h1>
+              {/* ── Question card ── */}
+              <div className="relative overflow-hidden rounded-[2rem] border border-border/60 bg-card shadow-[0_20px_60px_-16px_hsl(var(--primary)/0.25),0_4px_16px_-4px_hsl(0_0%_0%/0.2)]">
+                {/* Shimmer gold top stripe */}
+                <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-primary to-transparent" />
 
-                <QuestionRenderer
-                  question={current}
-                  value={value}
-                  onChange={setValue}
-                  reportMeta={(m) =>
-                    setMeta((prev) => ({
-                      misclicks: m.misclicks ?? prev.misclicks,
-                      retries: m.retries ?? prev.retries,
-                    }))
-                  }
-                />
+                {/* Subtle mosaic corner bg */}
+                <div className="pointer-events-none absolute inset-0 mosaic-bg opacity-30" />
+
+                {/* Floating corner cheer */}
+                <motion.span
+                  className="pointer-events-none absolute right-4 top-4 select-none text-4xl opacity-10"
+                  animate={{ rotate: [0, 8, -4, 0], scale: [1, 1.08, 1] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  {CHEERS[answeredInModule % CHEERS.length]}
+                </motion.span>
+
+                <div className="relative p-6 sm:p-9">
+                  <MediaStimulus question={current} />
+
+                  {/* Badges */}
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    <Badge variant="secondary" className="font-semibold">{t(`diff.${current.difficulty}`)}</Badge>
+                    <Badge variant="outline" className="text-muted-foreground">{current.category}</Badge>
+                  </div>
+
+                  <h1 className="mb-7 whitespace-pre-wrap text-xl font-bold leading-relaxed sm:text-2xl">
+                    {current.prompt}
+                  </h1>
+
+                  <QuestionRenderer
+                    question={current}
+                    value={value}
+                    onChange={setValue}
+                    reportMeta={(m) =>
+                      setMeta((prev) => ({
+                        misclicks: m.misclicks ?? prev.misclicks,
+                        retries: m.retries ?? prev.retries,
+                      }))
+                    }
+                  />
+                </div>
               </div>
 
-              <div className="mt-6 flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">
-                  {current.choices
-                    ? "Tip: press 1–4 to choose, Enter to continue."
-                    : "Take your time — quality over speed."}
+              {/* ── Action bar ── */}
+              <div className="mt-6 flex items-center justify-between gap-4">
+                <p className="text-xs text-muted-foreground/60 italic">
+                  {current.choices ? t("asm.tipChoose") : t("asm.tipTime")}
                 </p>
-                <Button size="lg" onClick={() => submit()} disabled={!canSubmit}>
-                  {totalAnswered + 1 >= PER_MODULE * MODULE_ORDER.length
-                    ? "Finish"
-                    : "Continue"}
-                  <ArrowRight />
-                </Button>
+                <div className="relative">
+                  {/* Reward particles pop from the submit button on each answer */}
+                  <Burst trigger={rewardKey} variant="laurel" count={16} spread={120} />
+                  <motion.div whileTap={{ scale: 0.97 }} whileHover={{ y: -2 }}>
+                    <Button
+                      size="lg"
+                      onClick={() => submit()}
+                      disabled={!canSubmit}
+                      className="min-w-40 gap-2 rounded-2xl font-extrabold tracking-wide shadow-[0_6px_0_-2px_hsl(var(--primary)/0.4)] transition-shadow disabled:shadow-none"
+                    >
+                      {totalAnswered + 1 >= totalQuestions ? t("common.finish") : t("common.continue")}
+                      <ArrowRight className="size-5" />
+                    </Button>
+                  </motion.div>
+                </div>
               </div>
             </motion.div>
           ) : (
-            <div className="flex flex-col items-center gap-4 py-24 text-center">
-              <AlertTriangle className="size-10 text-amber-500" />
-              <p className="text-muted-foreground">
-                No questions available for this module. Ask your teacher to add
-                some in the dashboard.
-              </p>
-              <Button onClick={() => finish(answers)}>See results</Button>
+            <div className="flex flex-col items-center gap-5 py-28 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/coliseum.png" alt="coliseum" className="size-16 rounded-2xl object-cover opacity-60" />
+              <p className="text-muted-foreground">{t("asm.noQuestions")}</p>
+              <Button onClick={() => finish(answers)}>{t("common.seeResults")}</Button>
             </div>
           )}
         </AnimatePresence>
       </main>
+
+      {/* Otto cheers you on from the corner (hidden on tiny screens) */}
+      {ready && phase === "question" && current && (
+        <div className="no-print pointer-events-none fixed bottom-4 left-4 z-30 hidden items-end md:flex">
+          <Mascot mood={mascotMood} say={mascotSay} size={84} />
+        </div>
+      )}
     </div>
   );
 }
